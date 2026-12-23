@@ -9,7 +9,7 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const PICK = {
   dark: { shard: 40, skyline: 15, river: 15, church: 15, tank: 15 },
-  light: { morning: 20, bigben: 20, towers: 20, blossoms: 20, pond: 20 },
+  light: { morning: 20, bigben: 20, towers: 20, blossoms: 20, 'church-day': 20 },
 }
 const W = 200, H = 100, N = W * H, PX = 6, FPS = 15, here = dirname(fileURLToPath(import.meta.url))
 const mode = process.argv[2] === 'light' ? 'light' : 'dark'

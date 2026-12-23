@@ -1,6 +1,6 @@
-# pink-terminal
+# Kitty of London
 
-A pink terminal with a cat in it, for [Claude Code](https://claude.com/claude-code) and [cmux](https://cmux.com) on a Mac.
+A pink London skin for [Claude Code](https://claude.com/claude-code) and [cmux](https://cmux.com) on a Mac, with a cat who eats your finished tasks.
 
 ![A Claude Code window with a weeping cherry branch, a small garden and a cat on the prompt bar](docs/window-dark.png)
 
@@ -19,8 +19,8 @@ These run inside Claude Code, in any terminal. Install the ones you want:
 The branch only shows where there's no text.
 
 ```
-/plugin marketplace add anushaisawesome/pink-terminal
-/plugin install kitty-walk@pink-terminal
+/plugin marketplace add anushaisawesome/kitty-of-london
+/plugin install kitty-walk@kitty-of-london
 ```
 
 ![The cat's four paw moves](docs/kitty-paws.gif)
@@ -47,11 +47,11 @@ Themes, a finer version of the branch, and ten opening scenes. For cmux; the the
 <img src="docs/branch.gif" width="360" alt="The weeping branch, with light running down its strands">
 
 ```
-git clone https://github.com/anushaisawesome/pink-terminal
-cd pink-terminal && ./install.sh
+git clone https://github.com/anushaisawesome/kitty-of-london
+cd kitty-of-london && ./install.sh
 ```
 
-It needs [Node](https://nodejs.org). Whatever it replaces is copied to `~/.config/pink-terminal-backup` first. Then press Cmd+Shift+, to load it.
+It needs [Node](https://nodejs.org). Whatever it replaces is copied to `~/.config/kitty-of-london-backup` first. Then press Cmd+Shift+, to load it.
 
 `pinkskin` changes things afterwards:
 

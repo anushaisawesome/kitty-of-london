@@ -1,11 +1,11 @@
 #!/bin/zsh
 # Puts the terminal half in place: themes, background pictures, shaders, the
 # opening scenes and the `pinkskin` command. For cmux or Ghostty on a Mac.
-# Anything already there is copied to ~/.config/pink-terminal-backup first.
+# Anything already there is copied to ~/.config/kitty-of-london-backup first.
 set -e
 command -v node >/dev/null || { echo 'This needs Node: https://nodejs.org'; exit 1 }
 here=${0:A:h}/terminal
-save=~/.config/pink-terminal-backup/$(date +%Y-%m-%d-%H%M%S)
+save=~/.config/kitty-of-london-backup/$(date +%Y-%m-%d-%H%M%S)
 put() { # put <from> <to>
   if [[ -e $2 ]]; then mkdir -p $save/${${2:h}#$HOME/}; cp -R $2 $save/${${2:h}#$HOME/}/; fi
   mkdir -p ${2:h}; cp $1 $2
