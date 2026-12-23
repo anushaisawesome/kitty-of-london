@@ -1,4 +1,4 @@
-<h1 align="center">Kitty of London ฅ^•ﻌ•^ฅ</h1>
+<h1 align="center">Kitty of London! ฅ^•ﻌ•^ฅ</h1>
 
 <p align="center"><b>A pink London for your Claude Code, and the cat who lives in it.</b> Open a tab and she's out by the Shard or up Big Ben. Then she sits on your prompt bar and eats your finished tasks.</p>
 
