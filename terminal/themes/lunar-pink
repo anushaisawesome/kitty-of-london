@@ -1,0 +1,23 @@
+# Lunar Pink (dark): near-black, with pink and aqua.
+background = #131313
+foreground = #dddddd
+cursor-color = #f564c6
+cursor-text = #131313
+selection-background = #5c1a49
+selection-foreground = #ffffff
+palette = 0=#3a3a3a
+palette = 1=#ff6b7f
+palette = 2=#8fe0a8
+palette = 3=#ffc46b
+palette = 4=#73b9ff
+palette = 5=#f564c6
+palette = 6=#05c3c6
+palette = 7=#dddddd
+palette = 8=#8a8a8a
+palette = 9=#ff8fa0
+palette = 10=#b4f0c6
+palette = 11=#ffdf9f
+palette = 12=#a3d1ff
+palette = 13=#ffaee3
+palette = 14=#79e0e2
+palette = 15=#ffffff

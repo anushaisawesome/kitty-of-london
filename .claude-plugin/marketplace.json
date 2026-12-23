@@ -1,0 +1,28 @@
+{
+  "name": "pink-terminal",
+  "owner": {
+    "name": "Anusha"
+  },
+  "plugins": [
+    {
+      "name": "kitty-walk",
+      "source": "./mods/kitty-walk"
+    },
+    {
+      "name": "blossom-garden",
+      "source": "./mods/blossom-garden"
+    },
+    {
+      "name": "blossom-branch",
+      "source": "./mods/blossom-branch"
+    },
+    {
+      "name": "deadline-band",
+      "source": "./mods/deadline-band"
+    },
+    {
+      "name": "pink-timeline",
+      "source": "./mods/pink-timeline"
+    }
+  ]
+}
