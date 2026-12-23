@@ -113,22 +113,25 @@ test('/kitty hides her', async ($, on) => {
   await ui.unmount()
 })
 
-test('a treat: it lands, goes in three bites, then she looks up with a heart', () => {
+test('a treat: it lands, she holds it in both paws, eats it down to the tail, then a heart', () => {
   const life = new Life()
   life.range = { lo: 40, hi: 80 }
   life.advance()
   life.treat(1, false)
-  const fish: number[] = []
-  let hearts = 0, lands = false
-  for (let i = 0; i < 110; i++) {
+  const held: number[] = []
+  let hearts = 0, lands = false, cheeks = 0
+  for (let i = 0; i < 140; i++) {
     life.advance()
     const r = life.rig()
-    if (r.fish > 0 || fish.length) fish.push(r.fish)
     if (r.fish === 1 && r.drop === 0) lands = true
+    if (r.held > 0 && held[held.length - 1] !== r.held) held.push(r.held)
+    if (r.puff) cheeks++
     if (r.heart > 0) { hearts++; expect(r.eyes).toBe('happy'); expect(r.turn).toBe(1) }
   }
   expect(lands).toBe(true)
-  expect([...new Set(fish)]).toEqual([1, 0.6, 0.3, 0])
+  expect(held[0]).toBe(10)
+  expect(held[held.length - 1]).toBeLessThan(4)
+  expect(cheeks).toBeGreaterThan(20)
   expect(hearts).toBeGreaterThan(10)
   expect(life.isEating).toBe(false)
 })

@@ -1,46 +1,66 @@
-# Kitty of London
+<h1 align="center">Kitty of London</h1>
 
-A pink London skin for [Claude Code](https://claude.com/claude-code) and [cmux](https://cmux.com) on a Mac, with a cat who eats your finished tasks.
+<p align="center"><b>A pink London for your Claude Code, and the cat who lives in it.</b> Open a tab and she's out by the Shard or up Big Ben. Then she sits on your prompt bar and eats your finished tasks.</p>
 
-![A Claude Code window with a weeping cherry branch, a small garden and a cat on the prompt bar](docs/window-dark.png)
+<p align="center">
+  <a href="#install"><img src="https://img.shields.io/badge/Install-two_lines_in_Claude_Code-f0388c?style=for-the-badge" alt="Install: two lines in Claude Code" height="44"></a>
+</p>
+<p align="center">
+  <a href="#london">London</a> &nbsp;·&nbsp;
+  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#controls">Controls</a> &nbsp;·&nbsp;
+  <a href="#install">Install</a>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Claude_Code-mods-d97757?logo=claude&logoColor=white" alt="Claude Code mods">
+  <img src="https://img.shields.io/badge/cmux_and_Ghostty-Mac-f564c6" alt="cmux and Ghostty on a Mac">
+  <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT">
+</p>
 
-## The mods
+<p align="center">
+  <img src="docs/cover.gif" width="860" alt="The cat walks past the Shard at night, then Claude Code opens with a weeping cherry branch in the corner and a small garden. A task gets crossed off and the cat eats a fish.">
+</p>
 
-These run inside Claude Code, in any terminal and with any theme. Update Claude Code first, mods need a recent version (made on 2.1.352).
+## London
 
-```
-/plugin marketplace add anushaisawesome/kitty-of-london
-/plugin install kitty-of-london@kitty-of-london
-```
+Every new tab opens on one of ten scenes, night ones on the dark theme and morning ones on the light. They're drawn in dots, and most are traced from photos I took. She's in all of them.
 
-Then restart Claude. That installs all five. For just one, put its name in instead, like `kitty-walk@kitty-of-london`.
+<p align="center">
+  <img src="docs/scenes.png" width="720" alt="All ten scenes, five at night and five in the morning">
+</p>
+<p align="center">
+  <img src="docs/scene-morning.gif" width="560" alt="The cat hopping up to Big Ben">
+</p>
 
-| | what it does | command |
-| --- | --- | --- |
-| **kitty-walk** | a munchkin cat on the prompt bar: naps, strolls, holds a paw up to the screen, and gets a fish when you finish something | `/kitty`, `/kitty walk`, `/kitty paw`, `/kitty treat` |
-| **blossom-garden** | flowers beside the cat that bud, open, shed and sway | `/garden` |
-| **blossom-branch** | a weeping cherry branch in the corner, blossom running down its strands | `/blossom` |
-| **deadline-band** | anything due in the next 48 hours, above the prompt; crossing one off feeds the cat | `/due`, `/done`, `/deadlines` |
-| **pink-timeline** | a side pane with every deadline and what you're on now | `/timeline` |
+## How it works
 
-The branch only shows where there's no text.
+There are two halves, and you can use either one.
 
-![The cat's four paw moves](docs/kitty-paws.gif)
+- **The mods** run inside Claude Code: the cat, the garden, the branch and your deadlines. They work in any terminal, with any theme.
+- **The terminal half** is for cmux or Ghostty on a Mac: the London scenes, the pink colours and a finer version of the branch.
 
-![A fish lands on the bar, the cat eats it and a heart floats up](docs/kitty-treat.gif)
+## Features
 
-## Feeding the cat
+### The cat
+- A munchkin who naps, strolls, and sits on the bar with her tail over the edge
+- Four paw tricks
 
-```
-/due fri 5pm call the bank      add something
-/done 1                         finish the first thing on the list
-/done went for a run            finish something that was never on it
-/done undo                      put the last one back
-```
+<p align="center">
+  <img src="docs/kitty-paws.gif" width="560" alt="Her four paw tricks">
+</p>
 
-Every one you finish gets her a fish. Three in a day and she runs a lap. She never goes hungry if you don't.
+### Treats
+- Cross something off and she gets a fish. Three in a day and she runs a lap
+- She never goes hungry if you don't
 
-Your list is a plain file, `~/.claude/deadlines.md`, so you or Claude can edit it too. To keep it somewhere else, set `DEADLINES_FILE`.
+<p align="center">
+  <img src="docs/kitty-treat.gif" width="560" alt="A fish lands on the bar. She holds it in both paws, eats it down to the tail, and a heart floats up">
+</p>
+
+### Deadlines
+- Anything due in the next 48 hours sits above the prompt
+- `/timeline` opens a side pane with all of them and what you're on now
+- The list is a plain file, `~/.claude/deadlines.md`, so you or Claude can edit it. Set `DEADLINES_FILE` to keep it somewhere else
 
 ```
 ## Due soon
@@ -51,38 +71,78 @@ Your list is a plain file, `~/.claude/deadlines.md`, so you or Claude can edit i
 1. Repot the peony
 ```
 
-## The terminal
+### Branch and garden
+- A weeping cherry branch in the corner, with blossom running down its strands
+- Flowers beside the cat that bud, open, shed and sway
 
-The pink colours, a finer version of the branch, and ten opening scenes. This half is only for cmux or Ghostty on a Mac with zsh, and you don't need it for the mods.
+<p align="center">
+  <img src="docs/branch.gif" width="360" alt="The weeping cherry branch, with light running down its strands and petals falling">
+</p>
 
-<img src="docs/branch.gif" width="360" alt="The weeping branch, with light running down its strands">
+## Controls
+
+In Claude Code:
+
+| Type | Does |
+|---|---|
+| `/due fri 5pm call the bank` | Add something |
+| `/done 1` | Finish the first thing on the list |
+| `/done went for a run` | Finish something that was never on it |
+| `/done undo` | Put the last one back |
+| `/deadlines` | Show the whole list |
+| `/timeline` | Open the side pane |
+| `/kitty walk`, `paw`, `treat` | Ask her for something |
+| `/kitty`, `/garden`, `/blossom` | Show or hide each one |
+
+In the terminal:
+
+| Type | Does |
+|---|---|
+| Any key | Skip the scene |
+| `pinkskin lunar` or `pastel` | Dark or light |
+| `pinkskin bg weeping` or `off` | The branch |
+| `pinkskin fade 0.6` | How strong the branch is |
+| `pinkskin splash on` or `off` | The scenes |
+
+## Install
+
+**The mods.** Update Claude Code first, since mods need a recent version (made on 2.1.352). Then, inside it:
 
 ```
-git clone https://github.com/anushaisawesome/kitty-of-london
-cd kitty-of-london && ./install.sh
+/plugin marketplace add anushaisawesome/kitty-of-london
+/plugin install kitty-of-london@kitty-of-london
 ```
 
-It needs [Node](https://nodejs.org). Whatever it replaces is copied to `~/.config/kitty-of-london-backup` first. Then press Cmd+Shift+, to load it.
+Restart Claude and she's there. For just one mod, use its name: `kitty-walk`, `blossom-garden`, `blossom-branch`, `deadline-band` or `pink-timeline`, like `kitty-walk@kitty-of-london`.
 
-`pinkskin` changes things afterwards:
+**The terminal half.** You need cmux or Ghostty, zsh and [Node.js](https://nodejs.org).
+
+```sh
+git clone https://github.com/anushaisawesome/kitty-of-london.git
+cd kitty-of-london
+./install.sh
+```
+
+Then press Cmd+Shift+, to load it. Whatever it replaces is copied to `~/.config/kitty-of-london-backup` first.
+
+## Project layout
 
 ```
-pinkskin lunar | pastel       dark or light
-pinkskin bg weeping | off     the branch
-pinkskin fade 0.6             how strong it is
-pinkskin splash on | off      the opening scenes
+mods/                 one folder per mod
+terminal/
+  splash/             the ten scenes and their player
+  backgrounds/        the branch, dark and light
+  shaders/            its light and falling petals
+  themes/             terminal colours
+  claude-themes/      matching Claude Code colours
+  pinkskin            the switcher
+art/                  the scripts that draw the branch
 ```
-
-## The scenes
-
-One plays when you open a new tab, night ones on the dark theme and morning ones on the light. Any key skips it.
-
-![All ten scenes](docs/scenes.png)
-
-<img src="docs/scene-night.gif" width="49%" alt="The cat walking past the Shard at night"> <img src="docs/scene-morning.gif" width="49%" alt="The cat hopping up to Big Ben">
-
-They're drawn in dots, and most are traced from photos I took.
 
 ## Credits
 
-The code is MIT. The Big Ben scene is CC BY-SA 4.0, because the photo it's traced from is. Details in [CREDITS.md](CREDITS.md).
+Everything I built on is in [CREDITS.md](CREDITS.md).
+
+## License
+
+The code is [MIT](LICENSE). The Big Ben scene is CC BY-SA 4.0, because the photo it's traced from is.

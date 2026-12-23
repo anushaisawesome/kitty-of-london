@@ -36,9 +36,14 @@ export type Rig = {
   drop: number // how many dots above the bar the treat is
   lean: number // how far she leans over to eat it, in dots
   heart: number // 0 none, then how many dots a heart has risen
+  held: number // how much of the fish in her paws is left, in dots: 10 all of it, 3 just the tail
+  wag: number // how many dots she lifts the fish to her mouth
+  puff: number // full cheeks: 0 none, 1 or 2 one side, 3 both
+  crumb: number // 0 none, then how far some crumbs have fallen
+  lick: boolean // the tip of her tongue
 }
 export const REST: Rig = {
-  pose: 'stand', dir: 1, half: 0, step: 0, turn: 0, eyes: 'open', look: 0, tilt: 0, ear: 0, breath: 0, mouth: 0, deep: 0, tail: [], move: 'reach', out: 1, pat: 0, fish: 0, drop: 0, lean: 0, heart: 0,
+  pose: 'stand', dir: 1, half: 0, step: 0, turn: 0, eyes: 'open', look: 0, tilt: 0, ear: 0, breath: 0, mouth: 0, deep: 0, tail: [], move: 'reach', out: 1, pat: 0, fish: 0, drop: 0, lean: 0, heart: 0, held: 0, wag: 0, puff: 0, crumb: 0, lick: false,
 }
 export type Run = { t: string; c?: string }
 
@@ -83,6 +88,8 @@ const NEAR = whole([
 // Her treat, lying on the bar with its head towards her, and a heart for after.
 const FISH = ['  ####   #', ' ###### ##', '## #######', '##########', ' ###### ##', '  ####   #']
 const HEART = [' # # ', '#####', '#####', ' ### ', '  #  ']
+// The same fish in her paws: one character tall, so its colour stays its own.
+const HELD = ['  ####   #', '####### ##', '##########', '  ####   #']
 const TREAT = 2, LOVE = 3 // dots of their own colour; her fur is 1
 // Which drawing of each pose she wears; the others are kept while they are being
 // chosen between (A, B or C, in the order of the sheet).
@@ -129,6 +136,7 @@ export function dots(r: Rig, b: Build = BUILD): number[][] {
       tri(hx + s * rx * 0.99, hy - ry * 0.16, hx + s * (rx * 0.9 + flick * 1.6), hy - ry - 2.8 * k + flick * 1.6, hx + s * rx * 0.2, hy - ry * 0.84)
     }
     oval(hx, hy, rx, ry, 2.08)
+    if (r.puff) for (const [s, on] of [[-1, r.puff & 1], [1, r.puff & 2]] as const) if (on) oval(hx + s * (rx - 2.6), hy + 2.7, 4.6, 3.9)
     const dx = r.look * 1.6, big = k > 1.1 || r.pose === 'paw'
     for (const s of [-1, 1]) {
       const ex = Math.round(hx + s * rx * 0.5 + dx - (r.pose === 'paw' ? 2 : 1)), ey = Math.round(hy + 1.5 * k + (r.tilt ? s * 0.5 : 0)) - 2
@@ -179,7 +187,20 @@ export function dots(r: Rig, b: Build = BUILD): number[][] {
       art.forEach((l, j) => [...l].forEach((c, i) => { if (c === '#' && i >= from && y0 + j >= 0) dot(x0 + i, y0 + j, v) }))
     if (r.fish > 0) print(FISH, 38, G - FISH.length - Math.round(r.drop), TREAT, Math.round((1 - r.fish) * 10)) // eaten from the head end
     if (r.heart > 0) print(HEART, 33, 7 - Math.round(r.heart), LOVE)
-    head(b.hx + r.lean + (cx + 0.4 - b.hx) * n, b.hy + bob - n * 0.6 + Math.min(3, r.lean) * 0.9, b.head * (1 + n * 0.04))
+    const hx = b.hx + r.lean + (cx + 0.4 - b.hx) * n, hy = b.hy + bob - n * 0.6 + Math.min(3, r.lean) * 0.9
+    if (r.held > 0 && n === 1) { for (let y = 14; y < H; y++) g[y]?.fill(0); oval(hx, G - 3, r.wag ? 7.4 : r.held / 2 + 1, 4.6, 2.4); g[G]?.fill(0); g[G + 1]?.fill(0) } // sitting up
+    head(hx, hy, b.head * (1 + n * 0.04))
+    if (r.held > 0) { // held between both paws under her chin, eaten from its head end
+      const len = Math.round(r.held), from = 10 - len, x0 = Math.round(hx - len / 2), y0 = G - HELD.length - Math.round(r.wag)
+      const at = (x: number, y: number) => x >= from && HELD[y]?.[x] === '#'
+      for (const px of [x0 - 2.6, x0 + len + 2.6]) { oval(px, G - 2.2 - r.wag * 0.75, 3.2, 3, 2.2, 0); oval(px, G - 2.2 - r.wag * 0.75, 2.4, 2.3, 2.3) }
+      for (let y = -1; y <= HELD.length; y++) for (let x = from - 1; x <= 10; x++) {
+        const isEdge = at(x + 1, y) || at(x - 1, y) || at(x, y + 1) || at(x, y - 1)
+        if (y0 + y < G && (at(x, y) || isEdge || y >= 0)) dot(x0 + x - from, y0 + y, at(x, y) ? TREAT : 0)
+      }
+    }
+    if (r.crumb > 0) for (const [x, y] of [[-10, 0], [10, 1], [12, -1]] as const) { const py = hy + 4 + y + r.crumb * 1.5; if (py < G) dot(hx + x, py, TREAT) }
+    if (r.lick) for (const y of [4, 5]) for (const x of [-1, 0]) dot(Math.round(hx) + x, Math.round(hy) + y + 1, LOVE)
   }
 
   if (r.pose === 'run') { // a bouncy scamper: gather, push off, fly, land

@@ -1,14 +1,14 @@
 from symbols import *
-def weep(seed=3,W=44,H=26,mood=1.,day=False):
-    g=np.random.default_rng(seed)
-    main=[(46,1,0),(38,3.4,0),(30,3.2,.4),(22,5,.6),(14,5.2,.3),(8,7.4,.5)]
-    limbs=[(main,2.1,.45),([(33,3.2,0),(27,1.2,-1.5),(19,1.6,-2.5),(13,.8,-3)],.9,.25),([(38,3.4,0),(33,6,1),(28,7.4,1.6)],.9,.25)]
-    P=path(main,200); sh=[]; pf=[]
+from wood import wood,CLUMPS
+def weep(day=False,seed=3,W=44,H=30,dy=3.3):
+    """blossom and hanging shoots; the wood goes over it in wood()"""
+    g=np.random.default_rng(seed); main=[(46,1+dy,0),(38,3.4+dy,0),(30,3.2+dy,.4),(22,5+dy,.6),(14,5.2+dy,.3),(8,7.4+dy,.5)]; P=path(main,200); sh=[]; pf=[]
     for i in range(46):
         z=-5.4+i*.15; t=g.integers(8,198); x,y,_=P[t]; L=(7+13*g.random()**1.4)*(1 if z>-2 else 1.15); sh.append((x+g.normal()*.8,y+.2+(z<-2)*-1.2,z,L,1.2+1.6*g.random(),.5+.26*g.random()))
     for i in range(24):
-        t=g.integers(4,196); x,y,z=P[t]; pf.append((x+g.normal()*.8,y-.5-g.random()*1.5,z+g.normal()*1.1,1.0+g.random()*.8,34))
-    return scene(W,H,limbs,sh,pf,seed,size=11.5,mood=mood,day=day)
+        t=g.integers(4,196); x,y,z=P[t]; pf.append((x+g.normal()*.8,y-.2-g.random()*(1.3 if i%4 else 3.6),z+g.normal()*1.1,1.0+g.random()*.8,34))
+    for a,b,c in CLUMPS: pf.append((a/U,b/U,1.5,c/U*.62,26))
+    return scene(W,H,[],sh,pf,seed,size=11.5,day=day)
 def close(seed=5,W=44,H=20):
     g=np.random.default_rng(seed); main=[(42,-.5,0),(34,3,0),(26,4.4,.3),(18,4.2,.6),(11,6.2,.4),(5,6.6,.4)]
     limbs=[(main,2.6,.5),([(30,3.8,0),(24,1.2,-1),(17,.6,-2)],1.1,.3),([(27,4.4,0),(22,7.5,1),(19,10,1.4)],1,.25)]

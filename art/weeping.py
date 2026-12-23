@@ -6,7 +6,7 @@ NIGHT=tone_of([[40,16,34],[84,30,64],[140,50,102],[200,82,146],[240,140,188],[25
 DAY=tone_of([[250,222,234],[244,196,218],[236,160,196],[222,118,168],[202,74,134],[168,36,98]])
 NC=117; PHASE=np.zeros(NC); LONG=np.zeros(NC)
 def draw(day):
-    crown=symbols_day(*weep(day=True)) if day else symbols(*weep(),.34); tone=DAY if day else NIGHT
+    crown=wood(symbols_day(*weep(day=True)) if day else symbols(*weep(),.34),day); tone=DAY if day else NIGHT
     ch0,cw0=len(crown),len(crown[0]); NY=80; r=np.random.default_rng(12); assert cw0==NC,cw0
     cells=[[(' ',None,np.zeros(3))]*cw0 for _ in range(NY)]
     for y in range(ch0): cells[y][:]=crown[y]
