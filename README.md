@@ -26,10 +26,11 @@
 Every new tab opens on one of ten scenes, night ones on the dark theme and morning ones on the light. They're drawn in dots, and most are traced from photos I took. She's in all of them.
 
 <p align="center">
-  <img src="docs/scenes.png" width="720" alt="All ten scenes, five at night and five in the morning">
-</p>
-<p align="center">
-  <img src="docs/scene-morning.gif" width="560" alt="The cat hopping up to Big Ben">
+  <img src="docs/scenes/shard.gif" width="49%" alt="The cat walking past the Shard at night"> <img src="docs/scenes/morning.gif" width="49%" alt="The cat asleep on a rooftop near the Shard in the morning">
+  <img src="docs/scenes/skyline.gif" width="49%" alt="The cat walking over the rooftops at night"> <img src="docs/scenes/bigben.gif" width="49%" alt="The cat hopping up to Big Ben">
+  <img src="docs/scenes/river.gif" width="49%" alt="The cat crossing the bridge at night"> <img src="docs/scenes/towers.gif" width="49%" alt="The cat in a cherry branch over the towers">
+  <img src="docs/scenes/church.gif" width="49%" alt="The cat peeking over a blossom tree by a church at night"> <img src="docs/scenes/blossoms.gif" width="49%" alt="The cat peeking over a cherry blossom">
+  <img src="docs/scenes/tank.gif" width="49%" alt="The cat watching a betta fish"> <img src="docs/scenes/church-day.gif" width="49%" alt="The cat chasing a flower by a church">
 </p>
 
 ## How it works
