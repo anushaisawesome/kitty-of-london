@@ -6,30 +6,41 @@ A pink London skin for [Claude Code](https://claude.com/claude-code) and [cmux](
 
 ## The mods
 
-These run inside Claude Code, in any terminal. Install the ones you want:
+These run inside Claude Code, in any terminal and with any theme. Update Claude Code first, mods need a recent version (made on 2.1.352).
+
+```
+/plugin marketplace add anushaisawesome/kitty-of-london
+/plugin install kitty-of-london@kitty-of-london
+```
+
+Then restart Claude. That installs all five. For just one, put its name in instead, like `kitty-walk@kitty-of-london`.
 
 | | what it does | command |
 | --- | --- | --- |
 | **kitty-walk** | a munchkin cat on the prompt bar: naps, strolls, holds a paw up to the screen, and gets a fish when you finish something | `/kitty`, `/kitty walk`, `/kitty paw`, `/kitty treat` |
 | **blossom-garden** | flowers beside the cat that bud, open, shed and sway | `/garden` |
 | **blossom-branch** | a weeping cherry branch in the corner, blossom running down its strands | `/blossom` |
-| **deadline-band** | anything due in the next 48 hours, above the prompt; crossing one off feeds the cat | `/deadlines`, `/done 1`, `/done undo` |
+| **deadline-band** | anything due in the next 48 hours, above the prompt; crossing one off feeds the cat | `/due`, `/done`, `/deadlines` |
 | **pink-timeline** | a side pane with every deadline and what you're on now | `/timeline` |
 
 The branch only shows where there's no text.
-
-```
-/plugin marketplace add anushaisawesome/kitty-of-london
-/plugin install kitty-walk@kitty-of-london
-```
 
 ![The cat's four paw moves](docs/kitty-paws.gif)
 
 ![A fish lands on the bar, the cat eats it and a heart floats up](docs/kitty-treat.gif)
 
-Finish something on your list and she gets a fish. Three in a day and she runs a lap. She never goes hungry if you don't.
+## Feeding the cat
 
-The two deadline mods read `~/.claude/deadlines.md` (set `DEADLINES_FILE` to use another file):
+```
+/due fri 5pm call the bank      add something
+/done 1                         finish the first thing on the list
+/done went for a run            finish something that was never on it
+/done undo                      put the last one back
+```
+
+Every one you finish gets her a fish. Three in a day and she runs a lap. She never goes hungry if you don't.
+
+Your list is a plain file, `~/.claude/deadlines.md`, so you or Claude can edit it too. To keep it somewhere else, set `DEADLINES_FILE`.
 
 ```
 ## Due soon
@@ -42,7 +53,7 @@ The two deadline mods read `~/.claude/deadlines.md` (set `DEADLINES_FILE` to use
 
 ## The terminal
 
-Themes, a finer version of the branch, and ten opening scenes. For cmux; the themes and branch also work in Ghostty.
+The pink colours, a finer version of the branch, and ten opening scenes. This half is only for cmux or Ghostty on a Mac with zsh, and you don't need it for the mods.
 
 <img src="docs/branch.gif" width="360" alt="The weeping branch, with light running down its strands">
 
@@ -64,7 +75,7 @@ pinkskin splash on | off      the opening scenes
 
 ## The scenes
 
-One plays when you open a new cmux tab, night ones on the dark theme and morning ones on the light. Any key skips it.
+One plays when you open a new tab, night ones on the dark theme and morning ones on the light. Any key skips it.
 
 ![All ten scenes](docs/scenes.png)
 

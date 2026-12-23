@@ -103,6 +103,44 @@ async function load($: EngineInterface): Promise<void> {
   $.ui.toast(`Done: ${gone.map(one => headline(one.text)).join(', ')} ✿ ${today} today`)
 }
 
+// `/due fri 5pm call the bank`: the day, then the time, then the thing. No day means
+// today, no time means the end of the day. Undefined when there is no thing.
+export function dueLine(said: string, now: number): string | undefined {
+  let rest = said.trim()
+  const at = new Date(now), pad = (n: number) => String(n).padStart(2, '0')
+  const take = (pattern: RegExp) => { const m = pattern.exec(rest); if (m) rest = rest.slice(m[0].length).trim(); return m }
+  const iso = take(/^(\d{4})-(\d{1,2})-(\d{1,2})(?=\s|$)/), word = iso ? null : take(/^(today|tonight|tomorrow|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*day|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)(?=\s|$)/i)
+  const day = word?.[1]?.toLowerCase()
+  const date = iso || word ? null : take(/^(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?=\s|$)/i)
+  if (iso) at.setFullYear(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
+  else if (day === 'tomorrow') at.setDate(at.getDate() + 1)
+  else if (day && !day.startsWith('to')) at.setDate(at.getDate() + ((DAYS.findIndex(d => day.startsWith(d.toLowerCase())) - at.getDay() + 7) % 7))
+  else if (date) {
+    at.setMonth(MONTHS.findIndex(m => m.toLowerCase() === date[2]?.toLowerCase()), Number(date[1]))
+    if (at.getTime() < now - 24 * HOUR) at.setFullYear(at.getFullYear() + 1)
+  }
+  const clock = take(/^(?:at\s+)?(\d{1,2}):(\d{2})\s*(am|pm)?(?=\s|$)/i) ?? take(/^(?:at\s+)?(\d{1,2})()\s*(am|pm)(?=\s|$)/i)
+  let time = ''
+  if (clock) {
+    const half = clock[3]?.toLowerCase(), hour = half ? (Number(clock[1]) % 12) + (half === 'pm' ? 12 : 0) : Number(clock[1])
+    if (hour > 23 || Number(clock[2] || 0) > 59) return undefined
+    time = ` ${pad(hour)}:${clock[2] || '00'}`
+  }
+  rest = rest.replace(/\s+/g, ' ')
+  return rest ? `- ${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}${time} | ${rest}` : undefined
+}
+
+// Puts a line at the top of the list, making the file or the list if there isn't one.
+async function addLine($: EngineInterface, raw: string): Promise<void> {
+  const file = await deadlinesFile($)
+  const text = (await $.fs.exists(file)) ? await $.fs.read(file) : ''
+  const lines = text.split('\n'), header = lines.findIndex(l => l.startsWith(HEADER))
+  if (header < 0) return $.fs.write(file, `${HEADER}\n${raw}\n${text ? `\n${text}` : ''}`)
+  const first = lines.findIndex((l, i) => i > header && (LINE.test(l.trim()) || l.startsWith('## ')))
+  lines.splice(first < 0 ? header + 1 : first, 0, raw)
+  await $.fs.write(file, lines.join('\n'))
+}
+
 // Takes one line out of the file, leaving the rest as it was.
 async function takeOut($: EngineInterface, one: Deadline): Promise<boolean> {
   const file = await deadlinesFile($), lines = (await $.fs.read(file)).split('\n')
@@ -117,12 +155,7 @@ async function takeOut($: EngineInterface, one: Deadline): Promise<boolean> {
 async function putBack($: EngineInterface): Promise<string> {
   const raw = (await $.store.get('undo')) as string | undefined
   if (!raw) return 'Nothing to put back.'
-  const file = await deadlinesFile($), lines = (await $.fs.read(file)).split('\n')
-  const header = lines.findIndex(l => l.startsWith(HEADER))
-  if (header < 0) return 'There is no "## Due soon" list to put it back in.'
-  const first = lines.findIndex((l, i) => i > header && (LINE.test(l.trim()) || l.startsWith('## ')))
-  lines.splice(first < 0 ? header + 1 : first, 0, raw)
-  await $.fs.write(file, lines.join('\n'))
+  await addLine($, raw)
   await $.store.delete('undo')
   const day = (await $.store.get('day')) as Day | undefined
   if (day) await $.store.set('day', { ...day, done: day.done.filter(key => key !== raw) })
@@ -133,6 +166,7 @@ async function putBack($: EngineInterface): Promise<string> {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'deadlines', description: 'List every deadline in your deadlines file' })
+    await $.command.register({ name: 'due', description: 'Add a deadline: /due fri 5pm call the bank' })
     await $.command.register({ name: 'done', description: 'Cross something off: /done 2 (its number in /deadlines), /done called the bank (anything else), /done undo' })
     await load($)
     $.clock.every(5 * 60 * 1000, () => load($))
@@ -150,13 +184,21 @@ export const register: Register = on => {
     return next(e)
   })
 
+  on('command.run', { command: 'due' }, async ($, e) => {
+    const raw = dueLine(e.args, await $.clock.now()), one = raw ? parse(`${HEADER}\n${raw}`)[0] : undefined
+    if (!raw || !one) return { text: 'Say when, then what: /due fri 5pm call the bank, /due tomorrow water the tulips, /due 3 feb 17:00 send the photos' }
+    await addLine($, raw)
+    await load($)
+    return { text: `Added: ${one.text}, ${one.when}` }
+  })
+
   on('command.run', { command: 'done' }, async ($, e) => {
     await load($)
     const word = e.args.trim(), list = await read($, items)
     if (word === 'undo') return { text: await putBack($) }
     if (word === '') {
       const open = list.map((one, i) => `${i + 1}. ${headline(one.text)}`).join('\n')
-      return { text: `${open || 'Nothing on the list.'}\n\n/done 1 crosses off the first one. /done and a few words counts anything else.` }
+      return { text: `${open || 'Nothing on the list. Add something with /due.'}\n\n/done 1 crosses off the first one. /done and a few words counts anything else.` }
     }
     let what = word
     if (/^\d+$/.test(word)) {

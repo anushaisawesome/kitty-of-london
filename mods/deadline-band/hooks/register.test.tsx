@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { crossedOff, parse } from './register'
+import { crossedOff, dueLine, parse } from './register'
 
 const NOW = new Date(2026, 11, 22, 12, 0).getTime()
 const NOW_MD = [
@@ -102,6 +102,7 @@ const withFile = async ($: any, on: any, text: string) => {
   mock.store(on)
   on('command.register', () => ({ value: { command: 'x' } }))
   on('fs.read', () => ({ value: file.text }))
+  on('fs.exists', () => ({ value: file.text !== '' }))
   on('fs.write', (_: unknown, e: any) => { file.text = e.data ?? e.content ?? e.text; return { value: undefined } })
   on('clock.now', () => ({ value: NOW }))
   on('clock.every', () => ({ value: {} }))
@@ -109,7 +110,7 @@ const withFile = async ($: any, on: any, text: string) => {
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
   on('prompt.submit', (_: unknown, e: { text: string }) => ({ text: e.text }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  const run = async (args: string) => String(((await $.command.run({ command: 'done', args })) as { text: string }).text)
+  const run = async (args: string, command = 'done') => String(((await $.command.run({ command, args })) as { text: string }).text)
   return { file, said, run }
 }
 
@@ -140,4 +141,28 @@ test('a line deleted by hand or by Claude is noticed; a half-written file is not
   file.text = LIST.replace(/.*photos.*\n/, '')
   await run('')
   expect(said).toEqual(['Done: Send the photos to the studio ✿ 1 today'])
+})
+
+test('/due reads the day and time the way people write them', () => {
+  const now = new Date(2026, 11, 22, 12, 0).getTime() // a Tuesday
+  const due = (said: string) => dueLine(said, now)
+  expect(due('fri 5pm call the bank')).toBe('- 2026-12-25 17:00 | call the bank')
+  expect(due('tomorrow water the tulips')).toBe('- 2026-12-23 | water the tulips')
+  expect(due('3 feb 17:00 send the photos')).toBe('- 2027-02-03 17:00 | send the photos')
+  expect(due('2027-01-12 at 1:30pm quiz')).toBe('- 2027-01-12 13:30 | quiz')
+  expect(due('buy milk')).toBe('- 2026-12-22 | buy milk')
+  expect(due('monitor the build')).toBe('- 2026-12-22 | monitor the build')
+  expect(due('5 lemons')).toBe('- 2026-12-22 | 5 lemons')
+  expect(due('12am turn into a pumpkin')).toBe('- 2026-12-22 00:00 | turn into a pumpkin')
+  expect(due('tomorrow')).toBeUndefined()
+  expect(due('25:00 nope')).toBeUndefined()
+})
+
+test('/due makes the list when there is none, and /done finishes it', async ($, on) => {
+  const { file, run } = await withFile($, on, '')
+  expect(await run('2027-02-05 water the tulips', 'due')).toBe('Added: water the tulips, Fri 5 Feb')
+  expect(file.text).toBe('## Due soon\n- 2027-02-05 | water the tulips\n')
+  await run('2027-02-04 5pm feed the cat', 'due')
+  expect(await run('1')).toMatch(/^Done: feed the cat ✿ 1 today/)
+  expect(file.text).toBe('## Due soon\n- 2027-02-05 | water the tulips\n')
 })

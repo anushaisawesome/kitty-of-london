@@ -5,6 +5,10 @@
   },
   "plugins": [
     {
+      "name": "kitty-of-london",
+      "source": "./mods/kitty-of-london"
+    },
+    {
       "name": "kitty-walk",
       "source": "./mods/kitty-walk"
     },
