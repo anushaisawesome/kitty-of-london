@@ -1,5 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
+import { crossedOff, parse } from './register'
+
 const NOW = new Date(2026, 11, 22, 12, 0).getTime()
 const NOW_MD = [
   '# state',
@@ -17,6 +19,7 @@ const BAND = { plugin: 'deadline-band', component: 'AbovePrompt', props: { hasSu
 test('shows only what is due within 48h, soonest first', async ($, on) => {
   on('command.register', () => ({ value: { command: 'deadlines' } }))
   mock.env(on, { HOME: '/home/me' })
+  mock.store(on)
   on('fs.read', () => ({ value: NOW_MD }))
   on('clock.now', () => ({ value: NOW }))
   on('clock.every', () => ({ value: {} }))
@@ -36,6 +39,7 @@ test('shows only what is due within 48h, soonest first', async ($, on) => {
 test('an overdue item shows as overdue, in the error colour', async ($, on) => {
   on('command.register', () => ({ value: { command: 'deadlines' } }))
   mock.env(on, { HOME: '/home/me' })
+  mock.store(on)
   on('fs.read', () => ({ value: '## Due soon\n- 2026-12-21 18:00 | Late thing\n' }))
   on('clock.now', () => ({ value: NOW }))
   on('clock.every', () => ({ value: {} }))
@@ -52,6 +56,7 @@ test('an overdue item shows as overdue, in the error colour', async ($, on) => {
 const mounted = async ($: any, on: any, md: string, maxRows: number) => {
   on('command.register', () => ({ value: { command: 'deadlines' } }))
   mock.env(on, { HOME: '/home/me' })
+  mock.store(on)
   on('fs.read', () => ({ value: md }))
   on('clock.now', () => ({ value: NOW }))
   on('clock.every', () => ({ value: {} }))
@@ -77,4 +82,62 @@ test('a short window drops the outline and keeps the gap', async ($, on) => {
   expect(JSON.stringify(await ui.drawn())).not.toContain('borderStyle')
   expect(JSON.stringify(await ui.drawn())).toContain('"marginBottom":1')
   await ui.unmount()
+})
+
+// Crossing things off.
+const LIST = ['# notes', '## Due soon', '- 2026-12-22 23:59 | Send the photos to the studio', '- 2026-12-24 | Water the tulips. Both pots', '', '## Other', 'left alone'].join('\n')
+const gone = (before: string, after: string) => crossedOff(parse(before), parse(after), NOW).map(one => one.text)
+
+test('a line that is gone counts; one that was reworded or moved does not', () => {
+  expect(gone(LIST, LIST.replace(/.*photos.*\n/, ''))).toEqual(['Send the photos to the studio'])
+  expect(gone(LIST, LIST.replace('2026-12-22 23:59', '2026-12-23 18:00'))).toEqual([])
+  expect(gone(LIST, LIST.replace('Send the photos to the studio', 'Photos to the studio, just press Send'))).toEqual([])
+  expect(gone(LIST, LIST.replace(/.*photos.*/, '- 2026-12-22 23:59 | Call the bank'))).toEqual(['Send the photos to the studio']) // done, and something new that day
+  expect(gone('## Due soon\n- 2026-11-01 | Long over\n', '## Due soon\n')).toEqual([]) // a tidy-up
+})
+
+const withFile = async ($: any, on: any, text: string) => {
+  const file = { text }, said: string[] = []
+  mock.env(on, { HOME: '/home/me' })
+  mock.store(on)
+  on('command.register', () => ({ value: { command: 'x' } }))
+  on('fs.read', () => ({ value: file.text }))
+  on('fs.write', (_: unknown, e: any) => { file.text = e.data ?? e.content ?? e.text; return { value: undefined } })
+  on('clock.now', () => ({ value: NOW }))
+  on('clock.every', () => ({ value: {} }))
+  on('ui.toast', (_: unknown, e: { text: string }) => { said.push(e.text); return { value: undefined } })
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('prompt.submit', (_: unknown, e: { text: string }) => ({ text: e.text }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const run = async (args: string) => String(((await $.command.run({ command: 'done', args })) as { text: string }).text)
+  return { file, said, run }
+}
+
+test('/done 1 takes only that line out, once, and undo puts it back', async ($, on) => {
+  const { file, said, run } = await withFile($, on, LIST)
+  expect(await run('1')).toMatch(/^Done: Send the photos to the studio ✿ 1 today/)
+  expect(file.text).toBe(LIST.replace(/.*photos.*\n/, ''))
+  await run('') // looks again: it must not count twice
+  expect(said).toEqual([])
+  expect(await run('called the bank')).toMatch(/2 today$/)
+  await run('undo')
+  expect(file.text).toBe(LIST)
+  expect(await run('1')).toMatch(/2 today/) // the bank, and this once
+  expect(await run('9')).toMatch(/no number 9/)
+})
+
+test('/done and a few words counts something that was never on the list', async ($, on) => {
+  const { file, run } = await withFile($, on, LIST)
+  expect(await run('called the bank')).toBe('Done: called the bank ✿ 1 today')
+  expect(file.text).toBe(LIST)
+})
+
+test('a line deleted by hand or by Claude is noticed; a half-written file is not', async ($, on) => {
+  const { file, said, run } = await withFile($, on, LIST)
+  file.text = ''
+  await run('')
+  expect(said).toEqual([])
+  file.text = LIST.replace(/.*photos.*\n/, '')
+  await run('')
+  expect(said).toEqual(['Done: Send the photos to the studio ✿ 1 today'])
 })

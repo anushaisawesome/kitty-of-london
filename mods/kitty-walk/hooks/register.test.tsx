@@ -112,3 +112,38 @@ test('/kitty hides her', async ($, on) => {
   expect(await ui.find({ type: 'Text' })).toBeUndefined()
   await ui.unmount()
 })
+
+test('a treat: it lands, goes in three bites, then she looks up with a heart', () => {
+  const life = new Life()
+  life.range = { lo: 40, hi: 80 }
+  life.advance()
+  life.treat(1, false)
+  const fish: number[] = []
+  let hearts = 0, lands = false
+  for (let i = 0; i < 110; i++) {
+    life.advance()
+    const r = life.rig()
+    if (r.fish > 0 || fish.length) fish.push(r.fish)
+    if (r.fish === 1 && r.drop === 0) lands = true
+    if (r.heart > 0) { hearts++; expect(r.eyes).toBe('happy'); expect(r.turn).toBe(1) }
+  }
+  expect(lands).toBe(true)
+  expect([...new Set(fish)]).toEqual([1, 0.6, 0.3, 0])
+  expect(hearts).toBeGreaterThan(10)
+  expect(life.isEating).toBe(false)
+})
+
+test('crossing something off feeds her, the first look does not', async ($, on) => {
+  let count = 4
+  on('state.get', { key: 'finished' } as never, () => ({ value: { value: { count, today: 2, last: 'x' } } }))
+  const clock = await start($, on)
+  const ui = await mount($)
+  await clock.advance(120 * 10)
+  const gold = async () => (await ui.findAll({ type: 'Text' })).some((t: any) => t.props.color === 'warning')
+  expect(await gold()).toBe(false)
+  count = 5
+  let ate = false
+  for (let i = 0; i < 40; i++) { await clock.advance(120); ate ||= await gold() }
+  expect(ate).toBe(true)
+  await ui.unmount()
+})

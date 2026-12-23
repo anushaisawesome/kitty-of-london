@@ -10,10 +10,10 @@ These run inside Claude Code, in any terminal. Install the ones you want:
 
 | | what it does | command |
 | --- | --- | --- |
-| **kitty-walk** | a munchkin cat on the prompt bar: naps, stretches, strolls, holds a paw up to the screen | `/kitty`, `/kitty walk`, `/kitty paw` |
+| **kitty-walk** | a munchkin cat on the prompt bar: naps, strolls, holds a paw up to the screen, and gets a fish when you finish something | `/kitty`, `/kitty walk`, `/kitty paw`, `/kitty treat` |
 | **blossom-garden** | flowers beside the cat that bud, open, shed and sway | `/garden` |
 | **blossom-branch** | a weeping cherry branch in the corner, blossom running down its strands | `/blossom` |
-| **deadline-band** | anything due in the next 48 hours, above the prompt | `/deadlines` |
+| **deadline-band** | anything due in the next 48 hours, above the prompt; crossing one off feeds the cat | `/deadlines`, `/done 1`, `/done undo` |
 | **pink-timeline** | a side pane with every deadline and what you're on now | `/timeline` |
 
 The branch only shows where there's no text.
@@ -24,6 +24,10 @@ The branch only shows where there's no text.
 ```
 
 ![The cat's four paw moves](docs/kitty-paws.gif)
+
+![A fish lands on the bar, the cat eats it and a heart floats up](docs/kitty-treat.gif)
+
+Finish something on your list and she gets a fish. Three in a day and she runs a lap. She never goes hungry if you don't.
 
 The two deadline mods read `~/.claude/deadlines.md` (set `DEADLINES_FILE` to use another file):
 

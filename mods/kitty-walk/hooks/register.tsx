@@ -1,13 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
-import type { Run, Sprite } from '../types'
+import type { Finished, Run, Sprite } from '../types'
 import { ABOVE, COLS, draw } from './cat'
 import { Life, TICK_MS } from './life'
 
 // A plump little munchkin cat on the prompt bar. She naps at the right end,
 // wakes, yawns, stretches, strolls or scampers along the bar, sits on it with her paws and
 // tail hanging over, sometimes holds a paw up to the screen, and goes home for
-// another nap. While Claude works she keeps strolling. How she looks is in
+// another nap. While Claude works she keeps strolling. Crossing something off your
+// deadlines (the deadline-band mod) gets her a fish. How she looks is in
 // cat.ts, what she does in life.ts.
 //
 // Where she can be drawn (measured on Claude Code 2.1.352, fullscreen layout):
@@ -29,7 +30,25 @@ const ME = 'kitty-walk', GARDEN = 'blossom-garden'
 const GARDEN_MOST = 78 // columns the garden may take, a gap included
 const LANE_LEAST = 44 // columns she keeps when the window is narrow
 
+// What got crossed off, from the deadline-band mod; undefined while it's away.
+const finishedRef = { plugin: 'deadline-band', key: 'finished' } as const
+const ZOOMIES = 3 // every third thing in a day earns a scamper
+
 const life = new Life()
+let owed = 0, seenDone = -1, isBigDay = false
+
+async function noticeDone($: EngineInterface): Promise<void> {
+  const { value } = (await $.state.get(finishedRef as never)) as { value?: Finished }
+  const count = value?.count ?? 0
+  if (seenDone >= 0 && count > seenDone) {
+    owed += count - seenDone
+    isBigDay = Math.floor((value?.today ?? 0) / ZOOMIES) > Math.floor(((value?.today ?? 0) - (count - seenDone)) / ZOOMIES)
+  }
+  seenDone = count
+  if (owed === 0 || life.isEating) return
+  life.treat(owed, isBigDay)
+  owed = 0
+}
 
 // Geometry, learned from the engine's hooks.
 let cols = 0, floatCols = 0, laneCols = 0
@@ -82,13 +101,14 @@ async function tick($: EngineInterface): Promise<void> {
   const focus = await $.state.get({ plugin: 'engine', key: 'focus' })
   if (focus.value === 'blurred') return
   measure()
+  await noticeDone($)
   life.advance()
   await show($)
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'kitty', description: 'Show or hide the munchkin kitty (/kitty walk: a stroll now, /kitty run: a scamper, /kitty paw: her next paw trick)' })
+    await $.command.register({ name: 'kitty', description: 'Show or hide the munchkin kitty (/kitty walk: a stroll now, /kitty run: a scamper, /kitty paw: her next paw trick, /kitty treat: a treat for no reason)' })
     if ((await $.store.get('isHidden')) === true) await update($, isHidden, () => true)
     $.clock.every(TICK_MS, () => tick($))
     return next(e)
@@ -96,13 +116,13 @@ export const register: Register = on => {
 
   on('command.run', { command: 'kitty' }, async ($, e) => {
     const word = e.args.trim()
-    if (word === 'walk' || word === 'run' || word === 'paw') {
+    if (word === 'walk' || word === 'run' || word === 'paw' || word === 'treat') {
       await update($, isHidden, () => false)
       await $.store.set('isHidden', false)
       measure()
-      if (word === 'paw') life.paw(); else if (word === 'run') life.run(); else life.wake()
+      if (word === 'paw') life.paw(); else if (word === 'treat') life.treat(1, false); else if (word === 'run') life.run(); else life.wake()
       await show($)
-      return { text: word === 'paw' ? 'Paw up (=^･ω･^=)ﾉ' : word === 'run' ? 'Zoomies! (=^ω^=)' : 'She wakes up for a stretch and a stroll (=^ω^=)' }
+      return { text: word === 'treat' ? 'She gets a fish (=^･ω･^=)' : word === 'paw' ? 'Paw up (=^･ω･^=)ﾉ' : word === 'run' ? 'Zoomies! (=^ω^=)' : 'She wakes up for a stretch and a stroll (=^ω^=)' }
     }
     const wasHidden = await read($, isHidden)
     await update($, isHidden, () => !wasHidden)

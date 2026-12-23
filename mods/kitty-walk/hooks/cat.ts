@@ -32,9 +32,13 @@ export type Rig = {
   move: PawMove // which paw trick (pose 'paw')
   out: number // how far her paw is out: 0 lifting, 1 all the way
   pat: number // 1 on the beat of a pat or a wave
+  fish: number // standing: how much of her treat is left, 1 whole .. 0 none
+  drop: number // how many dots above the bar the treat is
+  lean: number // how far she leans over to eat it, in dots
+  heart: number // 0 none, then how many dots a heart has risen
 }
 export const REST: Rig = {
-  pose: 'stand', dir: 1, half: 0, step: 0, turn: 0, eyes: 'open', look: 0, tilt: 0, ear: 0, breath: 0, mouth: 0, deep: 0, tail: [], move: 'reach', out: 1, pat: 0,
+  pose: 'stand', dir: 1, half: 0, step: 0, turn: 0, eyes: 'open', look: 0, tilt: 0, ear: 0, breath: 0, mouth: 0, deep: 0, tail: [], move: 'reach', out: 1, pat: 0, fish: 0, drop: 0, lean: 0, heart: 0,
 }
 export type Run = { t: string; c?: string }
 
@@ -76,6 +80,10 @@ const NEAR = whole([
   '   #####',
   '     ###',
 ])
+// Her treat, lying on the bar with its head towards her, and a heart for after.
+const FISH = ['  ####   #', ' ###### ##', '## #######', '##########', ' ###### ##', '  ####   #']
+const HEART = [' # # ', '#####', '#####', ' ### ', '  #  ']
+const TREAT = 2, LOVE = 3 // dots of their own colour; her fur is 1
 // Which drawing of each pose she wears; the others are kept while they are being
 // chosen between (A, B or C, in the order of the sheet).
 export const LOOK: { sit: 'A' | 'B' | 'C'; stretch: 'A' | 'B' | 'C' } = { sit: 'B', stretch: 'B' }
@@ -158,7 +166,7 @@ export function dots(r: Rig, b: Build = BUILD): number[][] {
 
   if (r.pose === 'walk' || r.pose === 'stand') {
     const n = r.turn, isWalk = r.pose === 'walk', bob = isWalk && r.step % 2 ? 0.5 : 0
-    const cx = b.cx + n * 0.6, rx = b.rx - n * (b.rx - 8.6)
+    const cx = b.cx + n * 0.6 + r.lean * 0.6, rx = b.rx - n * (b.rx - 8.6)
     flag(cx - rx * 0.7 + n * 1.5, 8.6, isWalk ? [0, 0.03, 0, -0.03][r.step % 4] ?? 0 : n * 0.14)
     body(cx, 11.4, rx, b.ry)
     clearFloor()
@@ -167,7 +175,11 @@ export function dots(r: Rig, b: Build = BUILD): number[][] {
     const [p = 0, q = 0] = swing, [lp = 0, lq = 0] = lift
     foot(cx - rx * 0.66 + p, lp); foot(cx - rx * 0.66 + 5.4 - n * 2 + q, lq)
     foot(cx + rx * 0.32 + p + n, lp); foot(cx + rx * 0.32 + 5.6 + q - n, lq)
-    head(b.hx + (cx + 0.4 - b.hx) * n, b.hy + bob - n * 0.6, b.head * (1 + n * 0.04))
+    const print = (art: readonly string[], x0: number, y0: number, v: number, from = 0) =>
+      art.forEach((l, j) => [...l].forEach((c, i) => { if (c === '#' && i >= from && y0 + j >= 0) dot(x0 + i, y0 + j, v) }))
+    if (r.fish > 0) print(FISH, 38, G - FISH.length - Math.round(r.drop), TREAT, Math.round((1 - r.fish) * 10)) // eaten from the head end
+    if (r.heart > 0) print(HEART, 33, 7 - Math.round(r.heart), LOVE)
+    head(b.hx + r.lean + (cx + 0.4 - b.hx) * n, b.hy + bob - n * 0.6 + Math.min(3, r.lean) * 0.9, b.head * (1 + n * 0.04))
   }
 
   if (r.pose === 'run') { // a bouncy scamper: gather, push off, fly, land
@@ -316,13 +328,17 @@ const BIT = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]] as const
 export function draw(rig: Rig): Run[][] {
   const g = dots(rig), out: Run[][] = []
   for (let y = 0; y < H; y += 4) {
-    let t = ''
+    const row: Run[] = []
     for (let x = 0; x < W; x += 2) {
       let bits = 0
-      for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if (g[y + j]?.[x + i]) bits |= BIT[j]?.[i] ?? 0
-      t += bits ? String.fromCharCode(0x2800 + bits) : ' '
+      const seen = [0, 0, 0, 0] // dots of fur, treat and heart in this character
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const v = g[y + j]?.[x + i]; if (v) { bits |= BIT[j]?.[i] ?? 0; seen[v] = (seen[v] ?? 0) + 1 } }
+      const [, fur = 0, treat = 0, love = 0] = seen
+      const c = treat > fur ? 'warning' : love > fur ? 'claude' : undefined, last = row[row.length - 1]
+      const t = bits ? String.fromCharCode(0x2800 + bits) : ' '
+      if (last && last.c === c) last.t += t; else row.push(c ? { t, c } : { t })
     }
-    out.push([{ t }])
+    out.push(row)
   }
   return out
 }

@@ -8,6 +8,9 @@ export type Run = { t: string; c?: string }
  */
 export type Sprite = { x: number; rows: Run[][]; foot: Run[][]; lane: number }
 
+/** What the deadline-band mod shares when something is crossed off. */
+export type Finished = { count: number; today: number; last: string }
+
 declare module 'claude-code' {
   interface PluginState {
     'kitty-walk': { sprite: Sprite; isHidden: boolean }

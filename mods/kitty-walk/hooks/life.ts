@@ -9,7 +9,7 @@ export const TICK_MS = 120
 const secs = (s: number) => Math.round(s * 1000 / TICK_MS)
 const between = (a: number, b: number) => secs(a + Math.random() * (b - a))
 
-type Step = { pose: Pose; ticks: number; dir?: 1 | -1; walkTo?: 'spot' | 'home' | 'away'; turn?: number; eyes?: Rig['eyes']; deep?: number; mouth?: number; move?: PawMove; out?: number }
+type Step = { pose: Pose; ticks: number; dir?: 1 | -1; walkTo?: 'spot' | 'home' | 'away'; turn?: number; eyes?: Rig['eyes']; deep?: number; mouth?: number; move?: PawMove; out?: number; fish?: number; isFalling?: boolean; lean?: number; hasHeart?: boolean }
 type Quirk = { kind: 'swish' | 'flick' | 'blink' | 'ear' | 'glance'; age: number; side: 1 | -1; hold: number }
 
 // Her paw tricks, in the order /kitty paw shows them. On her own she mostly
@@ -49,7 +49,7 @@ export class Life {
   private next = { swish: between(2, 5), blink: between(2, 5), ear: between(5, 12), glance: between(6, 14) }
 
   get pose(): Pose { return this.cur.pose }
-  get isAsleep(): boolean { return this.cur.pose === 'nap' && !this.cur.mouth }
+  get isAsleep(): boolean { return this.cur.pose === 'nap' && this.cur.eyes === 'shut' && !this.cur.mouth }
 
   private begin(step: Step): void {
     this.cur = step
@@ -103,6 +103,36 @@ export class Life {
   private scamper(): Step[] {
     const dash = (walkTo: 'away' | 'home'): Step[] => [{ pose: 'run', ticks: Infinity, walkTo }, { pose: 'skid', ticks: 5 }]
     return [...dash('away'), ...dash('home'), ...dash('away')]
+  }
+
+  get isEating(): boolean { return [this.cur, ...this.queue].some(s => s.fish !== undefined || s.hasHeart) }
+
+  // Something got done: a treat lands on the bar, she eats it in three bites and
+  // looks up at you. `n` of them at once, and zoomies after if it's a big day.
+  treat(n: number, isBigDay: boolean): void {
+    const stand = (ticks: number, more: Partial<Step> = {}): Step => ({ pose: 'stand', ticks, dir: 1, ...more })
+    const meal = (): Step[] => [
+      stand(6, { fish: 1, isFalling: true }),
+      stand(secs(0.7), { fish: 1 }),
+      ...[[3, 1, 0.6], [6.5, 0.6, 0.3], [9, 0.3, 0]].flatMap(([lean = 0, before = 0, after = 0]) => [
+        stand(1, { fish: before, lean: lean * 0.6 }),
+        stand(3, { fish: before, lean, eyes: 'happy' }),
+        ...[1, 0, 1, 0].map(chew => stand(2, { fish: after, lean: lean - 1.6 - chew, eyes: 'happy' })),
+      ]),
+      stand(secs(0.5), { eyes: 'shut' }),
+    ]
+    const after: Step[] = isBigDay ? this.scamper() : []
+    this.queue = [
+      ...Array.from({ length: Math.max(1, Math.min(3, n)) }, meal).flat(),
+      stand(2, { turn: 0.35 }), stand(2, { turn: 0.7 }),
+      stand(secs(2.4), { turn: 1, eyes: 'happy', hasHeart: true }),
+      ...after,
+      { pose: 'sit', ticks: secs(1.4), dir: 1, eyes: 'happy' },
+      { pose: 'sit', ticks: between(14, 22), dir: 1 },
+      { pose: 'walk', ticks: Infinity, dir: 1, walkTo: 'home' },
+      stand(secs(1.3)),
+    ]
+    this.begin(this.isAsleep ? { pose: 'nap', ticks: secs(0.7), eyes: 'half', mouth: 0 } : stand(secs(0.4)))
   }
 
   // Up comes the paw, right where she is: the next trick each time.
@@ -209,6 +239,13 @@ export class Life {
       rig.move = move
       rig.out = out
       rig.pat = !out || this.age < 5 ? 0 : move === 'wave' ? (this.age % 6 < 3 ? 1 : 0) : move === 'both' ? (this.age % 8 < 4 ? 1 : 0) : beat === 6 || beat === 7 || beat === 11 || beat === 12 ? 1 : 0
+    }
+    if (pose === 'stand') {
+      const { fish = 0, isFalling = false, lean = 0, hasHeart = false } = this.cur
+      rig.fish = fish
+      rig.drop = isFalling ? [14, 9, 3, 0, 2, 0][this.age] ?? 0 : 0 // it lands with a small bounce
+      rig.lean = lean
+      rig.heart = hasHeart ? Math.min(6, 1 + this.age / 3) : 0
     }
     if (!q) return rig
     if (q.kind === 'swish' || q.kind === 'flick') rig.tail = swish(q.age, q.side, q.kind === 'flick')
