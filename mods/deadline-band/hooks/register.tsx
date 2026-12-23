@@ -86,7 +86,18 @@ async function celebrate($: EngineInterface, things: readonly { key: string; wha
   return done.length
 }
 
+// The theme's own pink with Lunar Pink or Pastel Pink on. Every other theme's main
+// colour is something else, so this brings a pink that reads on dark and light.
+let rose = 'claude'
+async function readTheme($: EngineInterface): Promise<void> {
+  let settings = ''
+  try { settings = await $.fs.read(`${await $.env.get('HOME')}/.claude/settings.json`) } catch { /* no settings yet */ }
+  const isOurs = /"theme"\s*:\s*"[^"]*(lunar|pastel)-pink"/.test(settings)
+  rose = isOurs ? 'claude' : '#e0559f'
+}
+
 async function load($: EngineInterface): Promise<void> {
+  await readTheme($)
   let markdown = ''
   try { markdown = await $.fs.read(await deadlinesFile($)) } catch { return } // missing or unreadable: keep the last list
   if (!markdown.includes(HEADER)) return // half written, or not a list
@@ -170,6 +181,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'done', description: 'Cross something off: /done 2 (its number in /deadlines), /done called the bank (anything else), /done undo' })
     await load($)
     $.clock.every(5 * 60 * 1000, () => load($))
+    $.clock.every(5000, async () => { if ((await read($, items)).length === 0) await load($) }) // /clear empties it
     return next(e)
   })
 
@@ -244,7 +256,7 @@ export const register: Register = on => {
         <Box flexDirection="column" width={Math.min(wanted, e.props.bodyColumns)} {...frame}>
           {shown.map(one => (
             <Text key={`${one.due}-${one.text}`} wrap="truncate-end">
-              <Text color={one.left < 12 * HOUR ? 'error' : one.left < 24 * HOUR ? 'warning' : 'claude'} bold>⏰ {one.count.padEnd(countWidth)}</Text>
+              <Text color={one.left < 12 * HOUR ? 'error' : one.left < 24 * HOUR ? 'warning' : rose} bold>⏰ {one.count.padEnd(countWidth)}</Text>
               <Text color="inactive">{`  ${one.when.padEnd(whenWidth)}  `}</Text>
               <Text color="text">{one.what}</Text>
             </Text>

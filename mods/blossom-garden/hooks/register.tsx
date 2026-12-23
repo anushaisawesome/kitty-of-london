@@ -60,7 +60,7 @@ export function ink(color: string): string {
   const lin = (v: number) => (v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
   // Greens and golds look brighter than pinks of the same lightness, so step down until it reads.
   let depth = 0.3 + 0.48 * l
-  while (depth > 0.1 && 0.2126 * lin(at(0, depth)) + 0.7152 * lin(at(8, depth)) + 0.0722 * lin(at(4, depth)) > 0.55) depth -= 0.02
+  while (depth > 0.1 && 0.2126 * lin(at(0, depth)) + 0.7152 * lin(at(8, depth)) + 0.0722 * lin(at(4, depth)) > 0.44) depth -= 0.02
   const out = '#' + [0, 8, 4].map(n => Math.round(at(n, depth) * 255).toString(16).padStart(2, '0')).join('')
   inked.set(color, out)
   return out
@@ -301,11 +301,14 @@ function pieces(cells: (Cell | null)[]): Piece[] {
 // Another mod's value: undefined while the kitty-walk mod is away.
 const kittyRef = { plugin: 'kitty-walk', key: 'sprite' } as const
 
-// The skin the pinkskin command last set; no file means the dark one.
+// Light or dark, from the Claude Code theme you picked, or the skin the pinkskin
+// command last set if the theme doesn't say. Neither means dark.
 async function readSkin($: EngineInterface): Promise<void> {
-  let name = 'lunar'
-  try { name = (await $.fs.read(`${await $.env.get('HOME')}/.config/ghostty/current-skin`)).trim() } catch { /* never switched: dark */ }
-  if (setLight(name === 'pastel')) await update($, frame, n => (n + 1) % 1_000_000)
+  const home = await $.env.get('HOME')
+  const text = async (file: string) => { try { return await $.fs.read(`${home}/${file}`) } catch { return '' } }
+  const theme = /"theme"\s*:\s*"([^"]*)"/.exec(await text('.claude/settings.json'))?.[1] ?? ''
+  const isLight = /pastel|light/.test(theme) || (!/lunar|dark/.test(theme) && (await text('.config/ghostty/current-skin')).trim() === 'pastel')
+  if (setLight(isLight)) await update($, frame, n => (n + 1) % 1_000_000)
 }
 
 async function tick($: EngineInterface): Promise<void> {
@@ -370,7 +373,7 @@ export const register: Register = on => {
               {cells.length === 0 && !hasHer ? <Text> </Text> : null}
               {pieces(cells).map((p, j) => <Text key={`c${j}`} color={p.c ?? 'text'} bold={p.bold} wrap="clip">{p.t}</Text>)}
               {gap > 0 ? <Text key="gap">{' '.repeat(gap)}</Text> : null}
-              {hasHer ? her.map((r, j) => <Text key={`k${j}`} color={r.c ?? 'claudeShimmer'} wrap="clip">{r.t}</Text>) : null}
+              {hasHer ? her.map((r, j) => <Text key={`k${j}`} color={r.c ?? '#ffaee3'} wrap="clip">{r.t}</Text>) : null}
             </Box>
           )
         })}

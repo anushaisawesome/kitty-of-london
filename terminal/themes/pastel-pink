@@ -1,23 +1,23 @@
-# Pastel Pink (light): blush white paper, deep berry text.
-background = #fff6fa
+# Pastel Pink (light): pink paper and deep berry text, as in the Blender theme of the same name.
+background = #fae2eb
 foreground = #5c0a29
-cursor-color = #d0437f
+cursor-color = #b63a69
 cursor-text = #ffffff
-selection-background = #f8c4d9
+selection-background = #ed8cb0
 selection-foreground = #5c0a29
 palette = 0=#5c0a29
-palette = 1=#b3122f
-palette = 2=#1c6637
-palette = 3=#864800
+palette = 1=#ab102c
+palette = 2=#1a5f34
+palette = 3=#7d4300
 palette = 4=#2f4fa3
 palette = 5=#a3195b
-palette = 6=#0b6570
-palette = 7=#8a5068
-palette = 8=#87405c
+palette = 6=#0a5f69
+palette = 7=#7c3853
+palette = 8=#7c3853
 palette = 9=#c8213f
-palette = 10=#257a44
-palette = 11=#995500
+palette = 10=#1f6a3b
+palette = 11=#8a4a00
 palette = 12=#3d60bd
-palette = 13=#b63a69
-palette = 14=#0f7682
+palette = 13=#b8246a
+palette = 14=#0c6a75
 palette = 15=#5c0a29

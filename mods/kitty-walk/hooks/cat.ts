@@ -344,6 +344,11 @@ export function dots(r: Rig, b: Build = BUILD): number[][] {
   return g
 }
 
+// Her own colours, so she's pink in every theme: fur, treat, heart.
+const DARK = { fur: '#ffaee3', treat: '#ffc46b', love: '#f564c6' }, LIGHT = { fur: '#e35289', treat: '#c46a00', love: '#b0185f' }
+export let ink = DARK
+export function setLight(isLight: boolean): void { ink = isLight ? LIGHT : DARK }
+
 // Dots to characters.
 const BIT = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]] as const
 export function draw(rig: Rig): Run[][] {
@@ -355,9 +360,9 @@ export function draw(rig: Rig): Run[][] {
       const seen = [0, 0, 0, 0] // dots of fur, treat and heart in this character
       for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const v = g[y + j]?.[x + i]; if (v) { bits |= BIT[j]?.[i] ?? 0; seen[v] = (seen[v] ?? 0) + 1 } }
       const [, fur = 0, treat = 0, love = 0] = seen
-      const c = treat > fur ? 'warning' : love > fur ? 'claude' : undefined, last = row[row.length - 1]
+      const c = treat > fur ? ink.treat : love > fur ? ink.love : ink.fur, last = row[row.length - 1]
       const t = bits ? String.fromCharCode(0x2800 + bits) : ' '
-      if (last && last.c === c) last.t += t; else row.push(c ? { t, c } : { t })
+      if (last && last.c === c) last.t += t; else row.push({ t, c })
     }
     out.push(row)
   }

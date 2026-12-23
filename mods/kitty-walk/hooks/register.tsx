@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 import type { Finished, Run, Sprite } from '../types'
-import { ABOVE, COLS, draw } from './cat'
+import { ABOVE, COLS, draw, ink, setLight } from './cat'
 import { Life, TICK_MS } from './life'
 
 // A plump little munchkin cat on the prompt bar. She naps at the right end,
@@ -78,7 +78,7 @@ export function frameNow(): Sprite {
   const rows = draw(rig.pose !== 'paw' || !isCramped ? rig : rig.move === 'reach' || rig.move === 'wave' ? { ...rig, pose: 'sit' } : { ...rig, pose: 'stand', turn: 1 })
   if (life.isAsleep) { // sleepy z's over her head
     const z = Math.floor(Date.now() / 1100) % 2 === 0 ? 'z ' : ' Z'
-    rows[0] = [{ t: life.dir > 0 ? ' '.repeat(COLS - 4) + z : '  ' + z + ' '.repeat(COLS - 4) }]
+    rows[0] = [{ t: life.dir > 0 ? ' '.repeat(COLS - 4) + z : '  ' + z + ' '.repeat(COLS - 4), c: ink.fur }]
   }
   const x = Math.max(0, life.x2 >> 1), lane = Math.max(0, (laneCols || cols) - life.range.lo + 2)
   const isHanging = life.pose === 'sit' || life.pose === 'paw'
@@ -96,6 +96,15 @@ async function show($: EngineInterface): Promise<void> {
   await update($, sprite, () => next)
 }
 
+// Light or dark, from the Claude Code theme you picked, or the skin the pinkskin
+// command last set if the theme doesn't say. Neither means dark.
+async function readTheme($: EngineInterface): Promise<void> {
+  const home = await $.env.get('HOME')
+  const text = async (file: string) => { try { return await $.fs.read(`${home}/${file}`) } catch { return '' } }
+  const theme = /"theme"\s*:\s*"([^"]*)"/.exec(await text('.claude/settings.json'))?.[1] ?? ''
+  setLight(/pastel|light/.test(theme) || (!/lunar|dark/.test(theme) && (await text('.config/ghostty/current-skin')).trim() === 'pastel'))
+}
+
 async function tick($: EngineInterface): Promise<void> {
   if (await read($, isHidden)) return
   const focus = await $.state.get({ plugin: 'engine', key: 'focus' })
@@ -110,7 +119,9 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'kitty', description: 'Show or hide the munchkin kitty (/kitty walk: a stroll now, /kitty run: a scamper, /kitty paw: her next paw trick, /kitty treat: a treat for no reason)' })
     if ((await $.store.get('isHidden')) === true) await update($, isHidden, () => true)
+    await readTheme($)
     $.clock.every(TICK_MS, () => tick($))
+    $.clock.every(5000, () => readTheme($))
     return next(e)
   })
 
@@ -168,7 +179,7 @@ export const register: Register = on => {
         {her.rows.map((row, i) => (
           <Box key={`l${i}`}>
             <Text key="at" wrap="clip">{' '.repeat(her.x)}</Text>
-            {row.map((r, j) => <Text key={`k${j}`} color={r.c ?? 'claudeShimmer'} wrap="clip">{r.t}</Text>)}
+            {row.map((r, j) => <Text key={`k${j}`} color={r.c ?? ink.fur} wrap="clip">{r.t}</Text>)}
           </Box>
         ))}
       </Box>
@@ -183,7 +194,7 @@ export const register: Register = on => {
     if (cols < COLS + 12 || floatCols < COLS + 2 || (isBandHidden && hasOthers) || isDocked() || !her.foot.length) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     const all = [...(hasOthers ? [] : her.rows.length ? her.rows : [blank()]), ...her.foot]
-    const line = (row: Run[], i: number) => <Box key={`k${i}`}>{row.map((r, j) => <Text key={`t${j}`} color={r.c ?? 'claudeShimmer'}>{r.t}</Text>)}</Box>
+    const line = (row: Run[], i: number) => <Box key={`k${i}`}>{row.map((r, j) => <Text key={`t${j}`} color={r.c ?? ink.fur}>{r.t}</Text>)}</Box>
     const right = Math.max(0, cols - COLS - her.x) // her left edge lands on column x, as in the band
     const isMeasured = promptRows >= 3
     // Her feet stand in the blank row just above the bar's line.

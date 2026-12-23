@@ -1,6 +1,6 @@
 {
   "name": "pink-timeline",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "A pink pane beside the chat with every deadline and what you are on now. /timeline opens or closes it. Reads ~/.claude/deadlines.md",
   "types": "./types/index.d.ts"
 }

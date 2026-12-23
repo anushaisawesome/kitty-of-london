@@ -37,8 +37,8 @@ Every new tab opens on one of ten scenes, night ones on the dark theme and morni
 
 There are two halves, and you can use either one.
 
-- **The mods** run inside Claude Code: the cat, the garden, the branch and your deadlines. They work in any terminal, with any theme.
-- **The terminal half** is for cmux or Ghostty on a Mac: the London scenes, the pink colours and a finer version of the branch.
+- **The mods** run inside Claude Code: the cat, the garden, the branch and your deadlines. They work in any terminal, with any theme, and come with two pink themes of their own.
+- **The terminal half** is for cmux or Ghostty on a Mac: the London scenes and the finer branch in the pictures here. In other terminals the branch is drawn in plain characters.
 
 ## Features
 
@@ -114,7 +114,16 @@ In the terminal:
 /plugin install kitty-of-london@kitty-of-london
 ```
 
-Restart Claude and she's there. For just one mod, use its name: `kitty-walk`, `blossom-garden`, `blossom-branch`, `deadline-band` or `pink-timeline`, like `kitty-walk@kitty-of-london`.
+Restart Claude and she's there. If you only see your deadlines, type `/tui fullscreen`: the cat, garden and branch need that layout.
+
+Then type `/theme` and pick the one that matches your terminal's background:
+
+- **Lunar Pink** for a dark terminal
+- **Pastel Pink** for a light one
+
+The background itself belongs to your terminal. For Mac's own Terminal, [download](terminal/mac-terminal) the profile with the same name and double-click it. In cmux or Ghostty, the terminal half below does it.
+
+For just one mod, use its name: `kitty-walk`, `blossom-garden`, `blossom-branch`, `deadline-band` or `pink-timeline`, like `kitty-walk@kitty-of-london`.
 
 **The terminal half.** You need cmux or Ghostty, zsh and [Node.js](https://nodejs.org).
 
@@ -136,6 +145,7 @@ terminal/
   shaders/            its light and falling petals
   themes/             terminal colours
   claude-themes/      matching Claude Code colours
+  mac-terminal/       the same colours for Mac's Terminal
   pinkskin            the switcher
 art/                  the scripts that draw the branch
 ```

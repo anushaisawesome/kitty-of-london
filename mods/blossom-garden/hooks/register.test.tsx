@@ -91,11 +91,21 @@ const lum = (c: string) => {
   const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }) as [number, number, number]
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
-const offPaper = (c: string) => (lum('#fff6fa') + 0.05) / (lum(c) + 0.05)
+const offPaper = (c: string) => (lum('#fae2eb') + 0.05) / (lum(c) + 0.05)
 const colours = (tree: unknown) => [...JSON.stringify(tree).matchAll(/"color":"(#[0-9a-f]{6})"/g)].map(m => m[1] as string)
 
 test('on the light skin no petal melts into the paper', async ($, on) => {
   on('fs.read', () => ({ value: 'pastel\n' }))
+  await start($, on)
+  const ui = await $.ui.mount({ ...BAND(14, 121), surface: 'terminal' } as any)
+  const seen = colours(await ui.drawn())
+  expect(seen.length).toBeGreaterThan(20)
+  expect(Math.min(...seen.map(offPaper))).toBeGreaterThan(1.6)
+  await ui.unmount()
+})
+
+test('with a light Claude theme no petal melts into the paper', async ($, on) => {
+  on('fs.read', (_: unknown, e: { path: string }) => ({ value: e.path.endsWith('settings.json') ? '{ "theme": "custom:pastel-pink" }' : 'lunar\n' }))
   await start($, on)
   const ui = await $.ui.mount({ ...BAND(14, 121), surface: 'terminal' } as any)
   const seen = colours(await ui.drawn())

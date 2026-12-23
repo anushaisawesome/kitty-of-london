@@ -65,7 +65,18 @@ async function deadlinesFile($: EngineInterface): Promise<string> {
   return (await $.env.get('DEADLINES_FILE')) || `${await $.env.get('HOME')}/.claude/deadlines.md`
 }
 
+// The theme's own pink with Lunar Pink or Pastel Pink on. Every other theme's main
+// colour is something else, so this brings a pink that reads on dark and light.
+let rose = 'claude', isOurs = true
+async function readTheme($: EngineInterface): Promise<void> {
+  let settings = ''
+  try { settings = await $.fs.read(`${await $.env.get('HOME')}/.claude/settings.json`) } catch { /* no settings yet */ }
+  isOurs = /"theme"\s*:\s*"[^"]*(lunar|pastel)-pink"/.test(settings)
+  rose = isOurs ? 'claude' : '#e0559f'
+}
+
 async function load($: EngineInterface): Promise<void> {
+  await readTheme($)
   try {
     const got = parse(await $.fs.read(await deadlinesFile($)))
     await update($, timeline, () => got)
@@ -83,6 +94,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'timeline', description: 'Open or close the pink timeline pane (your deadlines and what you are on now)' })
     await load($)
     $.clock.every(2 * 60_000, () => load($))
+    $.clock.every(5000, async () => { if (!(await read($, timeline)).isRead) await load($) }) // /clear empties it
     if ((await $.store.get('isOpen')) === true) void $.ui.open({ id: PANE, title: TITLE })
     return next(e)
   })
@@ -114,18 +126,18 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap={1}>
         <Box flexDirection="row" justifyContent="space-between">
-          <Text color="claude" bold>✿ timeline</Text>
+          <Text color={rose} bold>✿ timeline</Text>
           <Text color="subtle">{stamp}</Text>
         </Box>
 
         {!tl.isRead && <Text color="subtle">Can't read ~/.claude/deadlines.md yet.</Text>}
 
         <Box flexDirection="column">
-          <Text color="claudeShimmer">due soon</Text>
+          <Text color={isOurs ? 'claudeShimmer' : rose}>due soon</Text>
           {tl.isRead && tl.due.length === 0 && <Text color="subtle">  nothing dated ✧</Text>}
           {tl.due.map(one => {
             const left = one.due - now
-            const color = left < 0 ? 'error' : left < 24 * HOUR ? 'warning' : left < 72 * HOUR ? 'claude' : 'suggestion'
+            const color = left < 0 ? 'error' : left < 24 * HOUR ? 'warning' : left < 72 * HOUR ? rose : 'suggestion'
             return (
               <Box key={`${one.due}-${one.text}`} flexDirection="column" marginTop={1}>
                 <Text color={color}>● {countdown(left)} · {one.when}</Text>
@@ -138,11 +150,11 @@ export const register: Register = on => {
 
         {tl.slotsTitle !== '' && (
           <Box flexDirection="column">
-            <Text color="claudeShimmer">{tl.slotsTitle}</Text>
+            <Text color={isOurs ? 'claudeShimmer' : rose}>{tl.slotsTitle}</Text>
             {tl.slots.map((slot, i) =>
               slot.mark !== '' ? (
                 <Box key={`s${i}`} flexDirection="row" marginTop={1}>
-                  <Text color="claude" bold>{slot.mark}  </Text>
+                  <Text color={rose} bold>{slot.mark}  </Text>
                   <Text color="text">{slot.text}</Text>
                 </Box>
               ) : (
@@ -154,7 +166,7 @@ export const register: Register = on => {
           </Box>
         )}
 
-        <Text color="success" dimColor>──<Text color="claude">✿</Text>───<Text color="claudeShimmer">❀</Text>──<Text color="claude">✿</Text>─╴</Text>
+        <Text color="success" dimColor>──<Text color={rose}>✿</Text>───<Text color={isOurs ? 'claudeShimmer' : rose}>❀</Text>──<Text color={rose}>✿</Text>─╴</Text>
       </Box>
     )
   })

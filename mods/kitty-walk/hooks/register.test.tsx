@@ -10,6 +10,8 @@ const CELL = {
 
 const start = async ($: any, on: any) => {
   mock.store(on)
+  mock.env(on, { HOME: '/home/me' })
+  on('fs.read', () => ({ value: '' }))
   const clock = mock.clock(on, { now: 1000 })
   on('command.register', () => ({ value: { command: 'kitty' } }))
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
@@ -142,7 +144,7 @@ test('crossing something off feeds her, the first look does not', async ($, on) 
   const clock = await start($, on)
   const ui = await mount($)
   await clock.advance(120 * 10)
-  const gold = async () => (await ui.findAll({ type: 'Text' })).some((t: any) => t.props.color === 'warning')
+  const gold = async () => (await ui.findAll({ type: 'Text' })).some((t: any) => t.props.color === '#ffc46b')
   expect(await gold()).toBe(false)
   count = 5
   let ate = false

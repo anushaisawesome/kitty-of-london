@@ -70,17 +70,21 @@ function runs(row: readonly (Cell | null)[], from: number): Run[] {
   return out
 }
 
-// The skin the pinkskin command last set (no file means the dark one), and
-// whether the terminal is showing its own, finer branch: the `weeping` background
+// Light or dark, from the Claude Code theme you picked, or the skin the pinkskin
+// command last set if the theme doesn't say (neither means dark). And whether the terminal is showing its own, finer branch: the `weeping` background
 // picture, whose shader runs the petals. Two branches would sit on top of each
 // other, so this one steps aside. Only Ghostty and cmux can show that picture.
 let hasPicture = false
+const isLightTheme = (settings: string): boolean | undefined => {
+  const theme = /"theme"\s*:\s*"([^"]*)"/.exec(settings)?.[1] ?? ''
+  return /pastel|light/.test(theme) ? true : /lunar|dark/.test(theme) ? false : undefined
+}
 async function lookAround($: EngineInterface): Promise<void> {
   const home = await $.env.get('HOME'), terminal = await $.env.get('TERM_PROGRAM')
-  const text = async (file: string) => { try { return await $.fs.read(`${home}/.config/ghostty/${file}`) } catch { return '' } }
+  const text = async (file: string) => { try { return await $.fs.read(`${home}/${file}`) } catch { return '' } }
   const had = hasPicture
-  hasPicture = terminal === 'ghostty' && /^background-image *= *\S*weeping/m.test(await text('config'))
-  const isNew = setLight((await text('current-skin')).trim() === 'pastel')
+  hasPicture = terminal === 'ghostty' && /^background-image *= *\S*weeping/m.test(await text('.config/ghostty/config'))
+  const isNew = setLight(isLightTheme(await text('.claude/settings.json')) ?? (await text('.config/ghostty/current-skin')).trim() === 'pastel')
   if (isNew) branch = null // its colours are laid down as it grows
   if (isNew || had !== hasPicture) await update($, frame, n => (n + 1) % 1_000_000)
 }

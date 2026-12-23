@@ -1,6 +1,6 @@
 {
   "name": "deadline-band",
-  "version": "0.4.0",
+  "version": "0.5.1",
   "description": "Anything due within 48 hours, in a small box above the prompt. /deadlines lists them all. Reads ~/.claude/deadlines.md",
   "types": "./types/index.d.ts"
 }

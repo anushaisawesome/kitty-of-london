@@ -1,6 +1,6 @@
 {
   "name": "kitty-of-london",
-  "version": "1.0.0",
-  "description": "The whole set: a munchkin cat who eats your finished tasks, a garden, a weeping cherry branch, and your deadlines above the prompt",
+  "version": "1.1.0",
+  "description": "The whole set: a munchkin cat who eats your finished tasks, a garden, a weeping cherry branch, and your deadlines above the prompt, plus the Lunar Pink and Pastel Pink themes",
   "dependencies": ["kitty-walk", "blossom-garden", "blossom-branch", "deadline-band", "pink-timeline"]
 }
