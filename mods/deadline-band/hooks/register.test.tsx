@@ -166,3 +166,20 @@ test('/due makes the list when there is none, and /done finishes it', async ($, 
   expect(await run('1')).toMatch(/^Done: feed the cat ✿ 1 today/)
   expect(file.text).toBe('## Due soon\n- 2027-02-05 | water the tulips\n')
 })
+
+test('on Windows, where HOME is not set, it still finds your list', async ($, on) => {
+  const seen: string[] = []
+  mock.store(on)
+  mock.env(on, { USERPROFILE: 'C:\\Users\\me' })
+  on('command.register', () => ({ value: { command: 'deadlines' } }))
+  on('fs.read', (_: unknown, e: any) => { seen.push(JSON.stringify(e)); return { value: NOW_MD.replaceAll('\n', '\r\n') } })
+  on('clock.now', () => ({ value: NOW }))
+  on('clock.every', () => ({ value: {} }))
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(seen.join(' ')).toContain('Users')
+  expect(seen.join(' ')).not.toContain('undefined')
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Photos/ }))?.text).toBe('⏰ due in 12h  Tue 22 Dec 23:59  Photos to the studio')
+  await ui.unmount()
+})

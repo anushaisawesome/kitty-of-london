@@ -50,3 +50,20 @@ test('/timeline opens the pane and remembers', async ($, on) => {
   const r: any = await $.command.run({ command: 'timeline', args: '' } as any)
   expect(r.text).toMatch(/open/)
 })
+
+test('on Windows, where HOME is not set, it still finds your list', async ($, on) => {
+  const seen: string[] = []
+  mock.store(on)
+  mock.env(on, { USERPROFILE: 'C:\\Users\\me' })
+  mock.clock(on, { now: NOW })
+  on('command.register', () => ({ value: { command: 'timeline' } }))
+  on('fs.read', (_: unknown, e: any) => { seen.push(JSON.stringify(e)); return { value: MD.replaceAll('\n', '\r\n') } })
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(seen.join(' ')).toContain('Users')
+  expect(seen.join(' ')).not.toContain('undefined')
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as any)
+  const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
+  expect(texts).toContain('now · 3 things this week')
+  await ui.unmount()
+})

@@ -60,9 +60,12 @@ export function countdown(ms: number): string {
   return ms < 0 ? `${span} late` : `in ${span}`
 }
 
+// Your home folder. Windows keeps it under another name.
+const homeOf = async ($: EngineInterface) => (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
+
 // Your deadlines file: DEADLINES_FILE if you set it, otherwise ~/.claude/deadlines.md.
 async function deadlinesFile($: EngineInterface): Promise<string> {
-  return (await $.env.get('DEADLINES_FILE')) || `${await $.env.get('HOME')}/.claude/deadlines.md`
+  return (await $.env.get('DEADLINES_FILE')) || `${await homeOf($)}/.claude/deadlines.md`
 }
 
 // The theme's own pink with Lunar Pink or Pastel Pink on. Every other theme's main
@@ -70,7 +73,7 @@ async function deadlinesFile($: EngineInterface): Promise<string> {
 let rose = 'claude', isOurs = true
 async function readTheme($: EngineInterface): Promise<void> {
   let settings = ''
-  try { settings = await $.fs.read(`${await $.env.get('HOME')}/.claude/settings.json`) } catch { /* no settings yet */ }
+  try { settings = await $.fs.read(`${await homeOf($)}/.claude/settings.json`) } catch { /* no settings yet */ }
   isOurs = /"theme"\s*:\s*"[^"]*(lunar|pastel)-pink"/.test(settings)
   rose = isOurs ? 'claude' : '#e0559f'
 }

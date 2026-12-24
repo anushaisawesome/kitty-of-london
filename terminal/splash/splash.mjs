@@ -14,7 +14,13 @@ const PICK = {
   light: { morning: 20, bigben: 20, towers: 20, blossoms: 20, 'church-day': 20 },
 }
 const W = 200, H = 100, N = W * H, PX = 6, FPS = 15, here = dirname(fileURLToPath(import.meta.url))
-const out = process.stdout, cols = out.columns || 100, rows = out.rows || 30
+const out = process.stdout, cols = out.columns || 100, rows = out.rows || 30, isBaking = !!(process.env.TIME || process.env.DUMP)
+// Nothing to draw on: output going to a file, or a console with no dots in its font.
+if (!isBaking && (!out.isTTY || process.env.TERM === 'linux')) process.exit(0)
+// A shell's start-up file sets SPLASH_TYPED, and small windows are left alone there.
+if (process.env.SPLASH_TYPED && (cols < 60 || rows < 20)) process.exit(0)
+// What was typed in the meantime goes in that file, for the shell to pick up.
+const passOn = text => { if (process.env.SPLASH_TYPED) try { writeFileSync(process.env.SPLASH_TYPED, text, { mode: 0o600 }) } catch {} }
 // Can it show pictures, and what colour is its background? The last question is
 // one every terminal answers, so that reply ends the wait.
 const ask = () => new Promise(done => {
@@ -24,14 +30,21 @@ const ask = () => new Promise(done => {
     clearTimeout(limit); process.stdin.off('data', hear)
     const bg = /\x1b\]11;rgba?:([\da-f]+)\/([\da-f]+)\/([\da-f]+)/i.exec(got)
     const [R, G, B] = bg ? bg.slice(1).map(v => parseInt(v, 16) / (16 ** v.length - 1)) : []
-    done({ isPicture: /\x1b_Gi=31;OK/.test(got), mode: bg && (R * .3 + G * .59 + B * .11 > .5 ? 'light' : 'dark') })
+    // Whatever isn't a reply was typed before the scene could start.
+    const early = got.replace(/\x1b_G[^\x1b]*\x1b\\|\x1b\]11;[^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[\?[\d;]*c/g, '')
+    done({ early, isPicture: /\x1b_Gi=31;OK/.test(got), mode: bg && (R * .3 + G * .59 + B * .11 > .5 ? 'light' : 'dark') })
   }
   const hear = b => { got += b; if (/\x1b\[\?[\d;]*c/.test(got)) end() }
   const limit = setTimeout(end, 400)
   process.stdin.setRawMode(true); process.stdin.resume(); process.stdin.on('data', hear)
-  out.write('\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\\x1b]11;?\x1b\\\x1b[c')
+  // tmux and screen don't pass pictures on, and take the question for a window title.
+  out.write((/^(tmux|screen)/.test(process.env.TERM ?? '') || process.env.TMUX ? '' : '\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\') + '\x1b]11;?\x1b\\\x1b[c')
 })
-const told = process.env.TIME || process.env.DUMP ? {} : await ask(), isPicture = !process.env.SPLASH_DOTS && !!told.isPicture
+const told = isBaking ? {} : await ask(), isPicture = !process.env.SPLASH_DOTS && !!told.isPicture
+if (told.early && process.env.SPLASH_TYPED) {
+  if (!/^[\x1b\x03]/.test(told.early)) passOn(told.early)
+  process.stdin.setRawMode(false); process.exit(0)
+}
 const mode = told.mode ?? (process.argv[2] === 'light' ? 'light' : 'dark')
 const pick = () => { const e = Object.entries(PICK[mode]); let n = Math.random() * e.reduce((a, [, w]) => a + w, 0); return (e.find(([, w]) => (n -= w) < 0) ?? e[0])[0] }
 const name = process.argv[3] || pick()
@@ -59,7 +72,7 @@ function show(f) {
 }
 const BIT = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]]
 // Every colour, or the nearest of 256 where that's all there is.
-const isTrue = /truecolor|24bit/.test(process.env.COLORTERM ?? '') || /ghostty|iTerm|WezTerm|vscode/.test(process.env.TERM_PROGRAM ?? '') || (process.env.TERM_PROGRAM === 'Apple_Terminal' && parseInt(process.env.TERM_PROGRAM_VERSION) >= 460)
+const isTrue = /truecolor|24bit/.test(process.env.COLORTERM ?? '') || process.platform === 'win32' || !!process.env.WT_SESSION || /kitty|ghostty|alacritty|foot|wezterm|direct/.test(process.env.TERM ?? '') || /ghostty|iTerm|WezTerm|vscode/.test(process.env.TERM_PROGRAM ?? '') || (process.env.TERM_PROGRAM === 'Apple_Terminal' && parseInt(process.env.TERM_PROGRAM_VERSION) >= 460)
 const paint = (r, g, b) => isTrue ? `\x1b[38;2;${r};${g};${b}m` : `\x1b[38;5;${16 + 36 * Math.round(r / 51) + 6 * Math.round(g / 51) + Math.round(b / 51)}m`
 // From 100 columns up the scene grows with the window, to 200. Below that it
 // keeps its size and loses its edges and some sky.
@@ -110,7 +123,7 @@ function key(b) {
   typed += b; clearTimeout(wait)
   wait = setTimeout(() => {
     const keep = typed.length > 1 && !typed.startsWith('\x1b') && !typed.startsWith('\x03')
-    if (keep && process.env.SPLASH_TYPED) try { writeFileSync(process.env.SPLASH_TYPED, typed) } catch {}
+    if (keep) passOn(typed)
     stop()
   }, typed.length > 1 ? 60 : 15)
 }

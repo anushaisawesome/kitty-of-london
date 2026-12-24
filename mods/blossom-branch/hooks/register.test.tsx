@@ -79,3 +79,17 @@ test('a switched-off picture leaves the drawn branch up', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: /[&%$@8]{2}/ })).toBeDefined()
   await ui.unmount()
 })
+
+test('on Windows, where HOME is not set, it still finds your settings', async ($, on) => {
+  const seen: string[] = []
+  mock.store(on)
+  mock.env(on, { USERPROFILE: 'C:\\Users\\me' })
+  mock.clock(on, { now: 1000 })
+  on('fs.read', (_: unknown, e: any) => { seen.push(JSON.stringify(e)); return { value: '' } })
+  on('command.register', () => ({ value: { command: 'blossom' } }))
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(seen.join(' ')).toContain('Users')
+  expect(seen.join(' ')).toContain('.claude/settings.json')
+  expect(seen.join(' ')).not.toContain('undefined')
+})

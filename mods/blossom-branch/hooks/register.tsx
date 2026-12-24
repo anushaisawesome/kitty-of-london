@@ -79,8 +79,11 @@ const isLightTheme = (settings: string): boolean | undefined => {
   const theme = /"theme"\s*:\s*"([^"]*)"/.exec(settings)?.[1] ?? ''
   return /pastel|light/.test(theme) ? true : /lunar|dark/.test(theme) ? false : undefined
 }
+// Your home folder. Windows keeps it under another name.
+const homeOf = async ($: EngineInterface) => (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
+
 async function lookAround($: EngineInterface): Promise<void> {
-  const home = await $.env.get('HOME'), terminal = await $.env.get('TERM_PROGRAM')
+  const home = await homeOf($), terminal = await $.env.get('TERM_PROGRAM')
   const text = async (file: string) => { try { return await $.fs.read(`${home}/${file}`) } catch { return '' } }
   const had = hasPicture
   hasPicture = terminal === 'ghostty' && /^background-image *= *\S*weeping/m.test(await text('.config/ghostty/config'))

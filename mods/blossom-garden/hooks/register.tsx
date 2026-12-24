@@ -301,10 +301,13 @@ function pieces(cells: (Cell | null)[]): Piece[] {
 // Another mod's value: undefined while the kitty-walk mod is away.
 const kittyRef = { plugin: 'kitty-walk', key: 'sprite' } as const
 
+// Your home folder. Windows keeps it under another name.
+const homeOf = async ($: EngineInterface) => (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
+
 // Light or dark, from the Claude Code theme you picked, or the skin the pinkskin
 // command last set if the theme doesn't say. Neither means dark.
 async function readSkin($: EngineInterface): Promise<void> {
-  const home = await $.env.get('HOME')
+  const home = await homeOf($)
   const text = async (file: string) => { try { return await $.fs.read(`${home}/${file}`) } catch { return '' } }
   const theme = /"theme"\s*:\s*"([^"]*)"/.exec(await text('.claude/settings.json'))?.[1] ?? ''
   const isLight = /pastel|light/.test(theme) || (!/lunar|dark/.test(theme) && (await text('.config/ghostty/current-skin')).trim() === 'pastel')

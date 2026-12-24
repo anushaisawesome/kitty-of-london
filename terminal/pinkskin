@@ -1,125 +1,127 @@
-#!/bin/zsh
-# pinkskin: switch the pink terminal look in one go.
-#   pinkskin                 show what's set now and the options
-#   pinkskin lunar           dark Lunar Pink (terminal + Claude theme + background colourway)
-#   pinkskin pastel          light Pastel Pink
-#   pinkskin bg <name>       background picture: weeping, petal-drift, blossom-branch, kitty-nap, off
-#   pinkskin fade <0-1>      how strong the background picture is (0.4 is the default)
-#   pinkskin splash on|off   dot-art scene in new terminal tabs, random each time (any key skips)
-#   pinkskin splash <scene>  always the same scene, e.g. pinkskin splash shard (list: pinkskin splash list)
-# Old versions of every file it touches are in *.before-2026-12-23 copies.
-emulate -L zsh
-setopt err_return
+#!/usr/bin/env node
+// pinkskin: switch the pink terminal look in one go.
+//   pinkskin                 show what's set now and the options
+//   pinkskin lunar           dark Lunar Pink (terminal + Claude theme + background colourway)
+//   pinkskin pastel          light Pastel Pink
+//   pinkskin bg <name>       background picture: weeping, petal-drift, blossom-branch, kitty-nap, off
+//   pinkskin fade <0-1>      how strong the background picture is (0.4 is the default)
+//   pinkskin splash on|off   dot-art scene in new terminal tabs, random each time (any key skips)
+//   pinkskin splash <scene>  always the same scene, e.g. pinkskin splash shard (list: pinkskin splash list)
+// The colours and pictures are for cmux and Ghostty. Without either, `lunar` and
+// `pastel` set the Claude Code theme and which scenes you get.
+const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync } = require('child_process')
+const env = process.env, home = os.homedir(), isMac = process.platform === 'darwin', own = path.join(home, '.config')
+const G = env.PINKSKIN_GHOSTTY || path.join(env.XDG_CONFIG_HOME || own, 'ghostty')
+const CONF = path.join(G, 'config'), PICDIR = path.join(G, 'backgrounds')
+const SKIN = path.join(env.PINKSKIN_GHOSTTY || path.join(own, 'ghostty'), 'current-skin') // where the mods and the scenes look
+const SETTINGS = env.PINKSKIN_SETTINGS || path.join(home, '.claude', 'settings.json')
+const CMUX = env.PINKSKIN_CMUX || path.join(own, 'cmux', 'cmux.json')
+const SPLASH = path.join(own, 'cmux', 'splash-on'), SCENES = path.join(own, 'cmux', 'splash', 'scenes')
+const PICS = ['weeping', 'petal-drift', 'blossom-branch', 'kitty-nap']
+const say = text => console.log(text), fail = text => { say(text); process.exit(1) }
+const read = file => { try { return fs.readFileSync(file, 'utf8') } catch { return '' } }
+const skin = () => read(SKIN).trim() || 'lunar'
+const has = name => (env.PATH || '').split(path.delimiter).some(d => d && fs.existsSync(path.join(d, name)))
+const hasGhostty = isMac || !!env.PINKSKIN_GHOSTTY || fs.existsSync(CONF) || has('ghostty')
+const hasCmux = isMac || !!env.PINKSKIN_CMUX || fs.existsSync(CMUX)
 
-G=${PINKSKIN_GHOSTTY:-~/.config/ghostty}
-CONF=$G/config
-BG=~/.config/ghostty/backgrounds
-SKINFILE=$G/current-skin
-SETTINGS=${PINKSKIN_SETTINGS:-~/.claude/settings.json}
-CMUXJSON=${PINKSKIN_CMUX:-~/.config/cmux/cmux.json}
-PICS=(weeping petal-drift blossom-branch kitty-nap)
-
-skin() { [[ -f $SKINFILE ]] && cat $SKINFILE || echo lunar }
-current_pic() {
-  local line=$(grep -E '^background-image *=' $CONF | head -1)
-  [[ -z $line ]] && { echo off; return }
-  local f=${line##*/}; f=${f%.png}; echo ${f%-dark}; }
-current_pic_name() { local p=$(current_pic); echo ${p%-light}; }
-fade() { grep -E '^background-image-opacity' $CONF | sed 's/.*= *//' ; }
-
-# Replace (or add) one `key = value` line in the Ghostty config.
-set_line() {
-  local key=$1 value=$2
-  if grep -qE "^#? *$key *=" $CONF; then
-    sed -i '' -E "s|^#? *$key *=.*|$key = $value|" $CONF
-  else
-    print -r -- "$key = $value" >> $CONF
-  fi
+// A file that is a link or read-only belongs to something else (a dotfiles tool,
+// Nix), so it's left alone.
+function isOurs(file) {
+  try { if (fs.lstatSync(file).isSymbolicLink()) return false; fs.accessSync(file, fs.constants.W_OK); return true } catch (e) { return e.code === 'ENOENT' }
+}
+function write(file, text) {
+  if (!isOurs(file)) return false
+  try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return true } catch { return false }
 }
 
-set_pic() {
-  local name=$1 way=$( [[ $(skin) == pastel ]] && echo light || echo dark )
-  if [[ $name == off ]]; then
-    sed -i '' -E 's|^background-image *=|# background-image =|; s|^custom-shader *=|# custom-shader =|' $CONF
-    return
-  fi
-  [[ -f $BG/$name-$way.png ]] || { echo "No picture called $name. Pick one of: ${PICS[*]} off"; return 1 }
-  set_line background-image "$BG/$name-$way.png"
-  # The weeping branch hangs from the top-right corner at its own size; the others fill the pane.
-  if [[ $name == weeping ]]; then
-    # Its shader sends light down the strands and drops the petals.
-    set_line background-image-fit none; set_line background-image-position top-right
-    [[ -f $G/shaders/weeping-$way.glsl ]] && set_line custom-shader "$G/shaders/weeping-$way.glsl"
-  else
-    set_line background-image-fit contain; set_line background-image-position bottom-right
-    sed -i '' -E 's|^custom-shader *=|# custom-shader =|' $CONF
-  fi
+// The Ghostty config, line by line. Changes are gathered up and saved once.
+let lines = read(CONF).split(/\r?\n/), changed = []
+if (lines[lines.length - 1] === '') lines.pop()
+const keyed = key => l => new RegExp(`^#? *${key} *=`).test(l), live = key => l => new RegExp(`^${key} *=`).test(l)
+const get = key => (lines.find(live(key)) || '').replace(/^[^=]*= */, '').trim()
+// Replace (or add) one `key = value` line. Other people's shaders are not ours to touch.
+function set(key, value, only = () => true) {
+  let at = lines.findIndex(l => live(key)(l) && only(l))
+  if (at < 0) at = lines.findIndex(l => keyed(key)(l) && only(l))
+  const line = `${key} = ${value}`
+  if (at < 0) lines.push(line); else if (lines[at] === line) return; else lines[at] = line
+  changed.push(line)
 }
+function unset(key, only = () => true) {
+  lines = lines.map(l => live(key)(l) && only(l) ? (changed.push(`# ${l}`), `# ${l}`) : l)
+}
+const isBranch = l => /weeping-(dark|light)\.glsl/.test(l)
+function save() {
+  if (!changed.length) return true
+  if (write(CONF, lines.join('\n') + '\n')) return true
+  say(`${CONF} is managed by something else, so I left it alone. Set these in it yourself:`)
+  for (const l of changed) say(`  ${l}`)
+  return false
+}
+const picture = () => { const f = get('background-image').split(/[\\/]/).pop().replace(/\.png$/, ''); return f ? f.replace(/-(dark|light)$/, '') : 'off' }
+function setPicture(name) {
+  const way = skin() === 'pastel' ? 'light' : 'dark'
+  if (name === 'off') { unset('background-image'); unset('custom-shader', isBranch); return }
+  if (!fs.existsSync(path.join(PICDIR, `${name}-${way}.png`))) fail(`No picture called ${name}. Pick one of: ${PICS.join(' ')} off`)
+  set('background-image', path.join(PICDIR, `${name}-${way}.png`))
+  // The weeping branch hangs from the top-right corner at its own size; the others fill the pane.
+  if (name === 'weeping') {
+    // Its shader sends light down the strands and drops the petals.
+    set('background-image-fit', 'none'); set('background-image-position', 'top-right')
+    const shader = path.join(G, 'shaders', `weeping-${way}.glsl`)
+    if (fs.existsSync(shader)) set('custom-shader', shader, isBranch)
+  } else {
+    set('background-image-fit', 'contain'); set('background-image-position', 'bottom-right')
+    unset('custom-shader', isBranch)
+  }
+}
+function reload() {
+  if (!hasGhostty) return
+  if (hasCmux && has('cmux') && spawnSync('cmux', ['ping'], { stdio: 'ignore' }).status === 0 && spawnSync('cmux', ['reload-config'], { stdio: 'ignore' }).status === 0) return say('cmux reloaded ✿')
+  say(isMac ? 'Now press Cmd+Shift+, in cmux to see it (or run: cmux reload-config).' : 'Now press Ctrl+Shift+, in Ghostty to see it.')
+}
+function setJson(file, change) {
+  let all
+  try { all = JSON.parse(read(file) || '{}') } catch { return false }
+  const before = JSON.stringify(all); change(all)
+  return JSON.stringify(all) === before || write(file, JSON.stringify(all, null, 2) + '\n')
+}
+const needsGhostty = () => hasGhostty || fail('The background pictures need cmux or Ghostty.')
 
-reload() {
-  if command -v cmux >/dev/null && cmux ping >/dev/null 2>&1; then
-    cmux reload-config >/dev/null 2>&1 && echo "cmux reloaded ✿" && return
-  fi
-  echo "Now press Cmd+Shift+, in cmux to see it (or run: cmux reload-config)."
-}
-
-# JSON edits go through node so the files stay valid.
-set_claude_theme() {
-  node -e '
-    const fs = require("fs"), [file, theme] = process.argv.slice(1)
-    const s = JSON.parse(fs.readFileSync(file, "utf8"))
-    if (s.theme === theme) process.exit(0)
-    s.theme = theme
-    fs.writeFileSync(file, JSON.stringify(s, null, 2) + "\n")
-  ' $SETTINGS $1
-}
-set_cmux_appearance() {
-  node -e '
-    const fs = require("fs"), [file, look] = process.argv.slice(1)
-    const s = JSON.parse(fs.readFileSync(file, "utf8"))
-    s.app = s.app || {}
-    if (s.app.appearance === look) process.exit(0)
-    s.app.appearance = look
-    fs.writeFileSync(file, JSON.stringify(s, null, 2) + "\n")
-  ' $CMUXJSON $1
-}
-
-case ${1:-} in
-  lunar|pastel)
-    local pic=$(current_pic_name)
-    print -r -- $1 > $SKINFILE
-    if [[ $1 == lunar ]]; then
-      set_line theme lunar-pink; set_line split-divider-color '#5c1a49'
-      set_claude_theme custom:lunar-pink; set_cmux_appearance dark
-    else
-      set_line theme pastel-pink; set_line split-divider-color '#e8a6c0'
-      set_claude_theme custom:pastel-pink; set_cmux_appearance light
-    fi
-    [[ $pic != off ]] && set_pic $pic
-    echo "Skin: $1 ✿  (Claude sessions pick up the matching theme; if one doesn't, type /theme in it)"
-    reload ;;
-  bg)
-    [[ -n ${2:-} ]] || { echo "Pick one: ${PICS[*]} off"; return 1 }
-    set_pic $2; echo "Background: $2"; reload ;;
-  fade)
-    [[ ${2:-} =~ '^(0(\.[0-9]+)?|1(\.0+)?)$' ]] || { echo "Give a number from 0 to 1, e.g. pinkskin fade 0.3"; return 1 }
-    set_line background-image-opacity $2; echo "Background strength: $2"; reload ;;
-  splash)
-    local SPL=~/.config/cmux/splash-on SC=~/.config/cmux/splash/scenes
-    case ${2:-} in
-      off) rm -f $SPL; echo "Splash off." ;;
-      on|'') echo random > $SPL; echo "Splash on: a random scene in each new terminal tab (any key skips it)" ;;
-      list) print -l $SC/*.gz(:t:r) ;;
-      *) [[ -f $SC/$2.gz ]] || { echo "No scene called $2. Run: pinkskin splash list"; return 1 }
-         echo $2 > $SPL; echo "Splash on: always $2" ;;
-    esac ;;
-  ''|help|-h|--help)
-    echo "skin: $(skin)   background: $(current_pic_name)   strength: $(fade)"
-    echo
-    echo "  pinkskin lunar | pastel"
-    echo "  pinkskin bg ${(j: | :)PICS} | off"
-    echo "  pinkskin fade 0.4"
-    echo "  pinkskin splash on | off | list | <scene>   (now: $( [[ -f ~/.config/cmux/splash-on ]] && cat ~/.config/cmux/splash-on || echo off))"
-    echo "  (pictures live in $BG)" ;;
-  *) echo "Unknown: $1. Run pinkskin on its own to see the options."; return 1 ;;
-esac
+const [what, arg] = process.argv.slice(2)
+if (what === 'lunar' || what === 'pastel') {
+  const name = picture(), isDark = what === 'lunar'
+  let isSaved = true
+  write(SKIN, what + '\n')
+  if (hasGhostty) {
+    set('theme', `${what}-pink`); set('split-divider-color', isDark ? '#5c1a49' : '#e8a6c0')
+    if (name !== 'off') setPicture(name)
+    isSaved = save()
+  }
+  if (hasCmux) setJson(CMUX, s => { s.app = s.app || {}; s.app.appearance = isDark ? 'dark' : 'light' })
+  say(setJson(SETTINGS, s => { s.theme = `custom:${what}-pink` })
+    ? `Skin: ${what} ✿  (Claude sessions pick up the matching theme; if one doesn't, type /theme in it)`
+    : `Skin: ${what} ✿  (I couldn't change your Claude settings, so type /theme in Claude and pick ${isDark ? 'Lunar' : 'Pastel'} Pink)`)
+  if (isSaved) reload()
+} else if (what === 'bg') {
+  if (!arg) fail(`Pick one: ${PICS.join(' ')} off`)
+  needsGhostty(); setPicture(arg)
+  if (save()) { say(`Background: ${arg}`); reload() }
+} else if (what === 'fade') {
+  if (!/^(0(\.\d+)?|1(\.0+)?)$/.test(arg || '')) fail('Give a number from 0 to 1, e.g. pinkskin fade 0.3')
+  needsGhostty(); set('background-image-opacity', arg)
+  if (save()) { say(`Background strength: ${arg}`); reload() }
+} else if (what === 'splash') {
+  if (arg === 'off') { fs.rmSync(SPLASH, { force: true }); say('Splash off.') }
+  else if (arg === 'on' || !arg) { write(SPLASH, 'random\n'); say('Splash on: a random scene in each new terminal tab (any key skips it)') }
+  else if (arg === 'list') { for (const f of fs.existsSync(SCENES) ? fs.readdirSync(SCENES).sort() : []) if (f.endsWith('.gz')) say(f.slice(0, -3)) }
+  else if (!fs.existsSync(path.join(SCENES, `${arg}.gz`))) fail(`No scene called ${arg}. Run: pinkskin splash list`)
+  else { write(SPLASH, arg + '\n'); say(`Splash on: always ${arg}`) }
+} else if (!what || /^(help|-h|--help)$/.test(what)) {
+  say(hasGhostty ? `skin: ${skin()}   background: ${picture()}   strength: ${get('background-image-opacity')}\n` : `skin: ${skin()}\n`)
+  say('  pinkskin lunar | pastel')
+  if (hasGhostty) say(`  pinkskin bg ${PICS.join(' | ')} | off\n  pinkskin fade 0.4`)
+  say(`  pinkskin splash on | off | list | <scene>   (now: ${read(SPLASH).trim() || 'off'})`)
+  if (hasGhostty) say(`  (pictures live in ${PICDIR})`)
+} else fail(`Unknown: ${what}. Run pinkskin on its own to see the options.`)

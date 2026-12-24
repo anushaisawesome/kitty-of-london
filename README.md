@@ -13,7 +13,7 @@
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-mods-d97757?logo=claude&logoColor=white" alt="Claude Code mods">
-  <img src="https://img.shields.io/badge/cmux_and_Ghostty-Mac-f564c6" alt="cmux and Ghostty on a Mac">
+  <img src="https://img.shields.io/badge/runs_on-Mac_·_Linux_·_Windows_(new)-f564c6" alt="Runs on Mac and Linux. Windows is new">
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT">
 </p>
 
@@ -38,7 +38,13 @@ Every new tab opens on one of ten scenes, night ones on the dark theme and morni
 There are two halves, and you can use either one.
 
 - **The mods** run inside Claude Code: the cat, the garden, the branch and your deadlines. They work in any terminal, with any theme, and come with two pink themes of their own.
-- **The terminal half** is for a Mac with zsh. It plays the London scenes when you open a tab, in any terminal. In cmux or Ghostty the scenes and the branch are finer, like the pictures here. Everywhere else they're drawn in plain characters.
+- **The terminal half** plays the London scenes when you open a tab, in zsh, bash, fish or PowerShell. In cmux, Ghostty and other terminals that can show pictures, like kitty, the scenes are finer, like the ones here. Everywhere else they're drawn in plain characters. In cmux and Ghostty the branch is a picture too.
+
+| | Mods | Scenes |
+|---|---|---|
+| **Mac** | Yes | Yes, in zsh and bash |
+| **Linux** | Yes | Yes, in zsh, bash, fish and PowerShell. Tried on Debian, Fedora, Arch and Alpine |
+| **Windows** | Should work | Should work in PowerShell. Nobody has tried it on a real one yet, so [tell me](https://github.com/anushaisawesome/kitty-of-london/issues) if she misbehaves |
 
 ## Features
 
@@ -121,19 +127,21 @@ Then type `/theme` and pick the one that matches your terminal's background:
 - **Lunar Pink** for a dark terminal
 - **Pastel Pink** for a light one
 
-The background itself belongs to your terminal. For Mac's own Terminal, [download](terminal/mac-terminal) the profile with the same name and double-click it. In cmux or Ghostty, the terminal half below sets it.
+The background itself belongs to your terminal. For Mac's own Terminal, [download](terminal/mac-terminal) the profile with the same name and double-click it. For kitty, `include` the [file](terminal/kitty) with the same name in `kitty.conf`. In cmux or Ghostty, the terminal half below sets it.
 
 For just one mod, use its name: `kitty-walk`, `blossom-garden`, `blossom-branch`, `deadline-band` or `pink-timeline`, like `kitty-walk@kitty-of-london`.
 
-**The terminal half.** You need zsh and [Node.js](https://nodejs.org).
+**The terminal half.** You need [Node.js](https://nodejs.org) 16 or newer, and nothing else.
 
 ```sh
 git clone https://github.com/anushaisawesome/kitty-of-london.git
 cd kitty-of-london
-./install.sh
+node install.mjs
 ```
 
-Then open a new tab. In cmux or Ghostty, press Cmd+Shift+, first to load the colours and the branch. Whatever it replaces is copied to `~/.config/kitty-of-london-backup` first.
+Then open a new tab. In cmux or Ghostty, press Cmd+Shift+, first to load the colours and the branch (Ctrl+Shift+, on Linux). Whatever it replaces is copied to `~/.config/kitty-of-london-backup` first.
+
+It adds one line to your shell's start-up file. If yours is a link or read-only, because a dotfiles tool or Nix looks after it, it's left alone and you get the line to add yourself. Run it again any time to update.
 
 ## Project layout
 
@@ -146,7 +154,10 @@ terminal/
   themes/             terminal colours
   claude-themes/      matching Claude Code colours
   mac-terminal/       the same colours for Mac's Terminal
+  kitty/              and for the kitty terminal
+  splash.*            one start-up file per shell
   pinkskin            the switcher
+install.mjs           puts the terminal half in place
 art/                  the scripts that draw the branch
 ```
 

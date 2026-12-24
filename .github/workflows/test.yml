@@ -1,0 +1,50 @@
+name: test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The mods' own tests
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          for mod in kitty-walk blossom-garden blossom-branch deadline-band pink-timeline; do
+            claude plugin test "mods/$mod"
+          done
+      - name: Install twice, the second time changes nothing
+        run: |
+          node install.mjs
+          node install.mjs
+          test -s ~/.claude/themes/lunar-pink.json
+          test "$(ls ~/.config/cmux/splash/scenes | wc -l)" -eq 10
+          node terminal/pinkskin pastel
+          grep -q pastel-pink ~/.claude/settings.json
+      - name: Every scene opens
+        run: |
+          for scene in terminal/splash/scenes/*.gz; do
+            TIME=1 SPLASH_DOTS=1 node ~/.config/cmux/splash/splash.mjs dark "$(basename "$scene" .gz)"
+          done
+      - name: A new PowerShell starts without an error
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($exe in 'pwsh', 'powershell') {
+            $said = & $exe -NoLogo -Command 'if (Test-Path ~/.config/cmux/splash.ps1) { & ~/.config/cmux/splash.ps1 }; "fine"' 2>&1 | Out-String
+            Write-Host "$exe : $said"
+            if ($said.Trim() -ne 'fine') { exit 1 }
+          }

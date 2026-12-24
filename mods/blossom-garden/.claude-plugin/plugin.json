@@ -1,1 +1,1 @@
-{ "name": "blossom-garden", "version": "0.4.2", "description": "A little ASCII garden on the left of the prompt bar: peonies, roses, tulips, daisies and lupins that bud, bloom, shed and sway in a breeze, beside the kitty; /garden hides or shows it", "types": "./types/index.d.ts" }
+{ "name": "blossom-garden", "version": "0.4.3", "description": "A little ASCII garden on the left of the prompt bar: peonies, roses, tulips, daisies and lupins that bud, bloom, shed and sway in a breeze, beside the kitty; /garden hides or shows it", "types": "./types/index.d.ts" }
