@@ -23,9 +23,11 @@ jobs:
       - name: The mods' own tests
         run: |
           npm install -g @anthropic-ai/claude-code
+          failed=
           for mod in kitty-walk blossom-garden blossom-branch deadline-band pink-timeline; do
-            claude plugin test "mods/$mod"
+            claude plugin test "mods/$mod" || failed="$failed $mod"
           done
+          test -z "$failed" || { echo "Failed:$failed"; exit 1; }
       - name: Install twice, the second time changes nothing
         run: |
           node install.mjs

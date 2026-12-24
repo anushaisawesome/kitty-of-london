@@ -65,7 +65,7 @@ test('on the light skin the blossom stays visible on the paper', async ($, on) =
 })
 
 test('it steps aside where the terminal shows the picture branch, and only there', async ($, on) => {
-  on('fs.read', (_: unknown, e: { path: string }) => ({ value: e.path.endsWith('/config') ? 'background-image = /x/weeping-dark.png\n' : 'lunar' }))
+  on('fs.read', (_: unknown, e: { path: string }) => ({ value: /[\\/]config$/.test(e.path) ? 'background-image = /x/weeping-dark.png\n' : 'lunar' }))
   await start($, on, 'ghostty')
   const ui = await $.ui.mount(UNDER(150, 44) as any)
   expect(await ui.find({ type: 'Text', text: /[&%$@8]{2}/ })).toBeUndefined()
@@ -73,7 +73,7 @@ test('it steps aside where the terminal shows the picture branch, and only there
 })
 
 test('a switched-off picture leaves the drawn branch up', async ($, on) => {
-  on('fs.read', (_: unknown, e: { path: string }) => ({ value: e.path.endsWith('/config') ? '# background-image = /x/weeping-dark.png\n' : 'lunar' }))
+  on('fs.read', (_: unknown, e: { path: string }) => ({ value: /[\\/]config$/.test(e.path) ? '# background-image = /x/weeping-dark.png\n' : 'lunar' }))
   await start($, on, 'ghostty')
   const ui = await $.ui.mount(UNDER(150, 44) as any)
   expect(await ui.find({ type: 'Text', text: /[&%$@8]{2}/ })).toBeDefined()
