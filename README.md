@@ -44,7 +44,7 @@ There are two halves, and you can use either one.
 |---|---|---|
 | **Mac** | Yes | Yes, in zsh and bash |
 | **Linux** | Yes | Yes, in zsh, bash, fish and PowerShell. Tried on Debian, Fedora, Arch and Alpine |
-| **Windows** | Should work | Should work in PowerShell. Nobody has tried it on a real one yet, so [tell me](https://github.com/anushaisawesome/kitty-of-london/issues) if she misbehaves |
+| **Windows** | Should work | Should work in PowerShell. The tests pass on Windows, but nobody has tried it on a real laptop yet, so [tell me](https://github.com/anushaisawesome/kitty-of-london/issues) if she misbehaves |
 
 ## Features
 
