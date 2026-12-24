@@ -124,6 +124,6 @@ test('on Windows, where HOME is not set, it still finds your settings', async ($
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   expect(seen.join(' ')).toContain('Users')
-  expect(seen.join(' ')).toContain('.claude/settings.json')
+  expect(seen.join(' ')).toMatch(/\.claude[\\/]+settings\.json/)
   expect(seen.join(' ')).not.toContain('undefined')
 })
