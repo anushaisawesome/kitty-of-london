@@ -5,7 +5,7 @@
 #   pinkskin pastel          light Pastel Pink
 #   pinkskin bg <name>       background picture: weeping, petal-drift, blossom-branch, kitty-nap, off
 #   pinkskin fade <0-1>      how strong the background picture is (0.4 is the default)
-#   pinkskin splash on|off   dot-art scene in new cmux terminals, random each time (any key skips)
+#   pinkskin splash on|off   dot-art scene in new terminal tabs, random each time (any key skips)
 #   pinkskin splash <scene>  always the same scene, e.g. pinkskin splash shard (list: pinkskin splash list)
 # Old versions of every file it touches are in *.before-2026-12-23 copies.
 emulate -L zsh
@@ -108,7 +108,7 @@ case ${1:-} in
     local SPL=~/.config/cmux/splash-on SC=~/.config/cmux/splash/scenes
     case ${2:-} in
       off) rm -f $SPL; echo "Splash off." ;;
-      on|'') echo random > $SPL; echo "Splash on: a random scene in each new cmux terminal (any key skips it)" ;;
+      on|'') echo random > $SPL; echo "Splash on: a random scene in each new terminal tab (any key skips it)" ;;
       list) print -l $SC/*.gz(:t:r) ;;
       *) [[ -f $SC/$2.gz ]] || { echo "No scene called $2. Run: pinkskin splash list"; return 1 }
          echo $2 > $SPL; echo "Splash on: always $2" ;;

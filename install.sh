@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Puts the terminal half in place: themes, background pictures, shaders, the
-# opening scenes and the `pinkskin` command. For cmux or Ghostty on a Mac.
+# opening scenes and the `pinkskin` command. For a Mac with zsh; the background
+# pictures and shaders are only used by cmux and Ghostty.
 # Anything already there is copied to ~/.config/kitty-of-london-backup first.
 set -e
 command -v node >/dev/null || { echo 'This needs Node: https://nodejs.org'; exit 1 }
@@ -28,7 +29,7 @@ line='[[ -f ~/.config/cmux/splash.zsh ]] && source ~/.config/cmux/splash.zsh'
 touch ~/.zshrc; grep -qF 'cmux/splash.zsh' ~/.zshrc || print -r -- "$line" >> ~/.zshrc
 
 ~/bin/pinkskin lunar; ~/bin/pinkskin bg weeping >/dev/null; ~/bin/pinkskin fade 0.86 >/dev/null; ~/bin/pinkskin splash on
-echo "Done. Press Cmd+Shift+, in cmux or Ghostty to load it."
+echo "Done. Open a new tab to see a scene. In cmux or Ghostty, press Cmd+Shift+, first."
 [[ -d $save ]] && echo "What was there before is in $save"
 [[ :$PATH: == *:$HOME/bin:* ]] || echo "Add ~/bin to your PATH to use pinkskin."
 exit 0

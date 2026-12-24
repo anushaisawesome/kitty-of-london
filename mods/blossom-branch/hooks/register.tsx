@@ -1,6 +1,6 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
-import { grow, paint, setLight } from './art'
+import { grow, paint, setLight, setSoft } from './art'
 import type { Branch, Cell, Petal } from './art'
 
 // A cherry branch reaching in from the top-right corner of the window, drawn in
@@ -19,7 +19,7 @@ import type { Branch, Cell, Petal } from './art'
 const frame = atom({ plugin: 'blossom-branch', key: 'frame' } as const, 0)
 const isHidden = atom({ plugin: 'blossom-branch', key: 'isHidden' } as const, false)
 
-const TICK_MS = 320
+const TICK_MS = 420
 const FOOT = 12 // rows left alone at the bottom: garden, kitty, prompt, footer
 const PETALS = ['✿', '*', '·', '❀', '∘', '·'] as const
 
@@ -30,7 +30,7 @@ const falling = new Map<Petal, { vy: number; amp: number; freq: number; phase: n
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)] as T
-const floorOf = (b: Branch) => Math.max(b.height + 4, b.rows - FOOT)
+const floorOf = (b: Branch) => Math.max(8, b.rows - FOOT)
 
 function step(b: Branch): void {
   tick++
@@ -106,6 +106,9 @@ export const register: Register = on => {
     $.clock.every(5000, () => lookAround($))
     return next(e)
   })
+
+  on('turn.start', async ($, e, next) => { setSoft(true); return next(e) })
+  on('session.end', async ($, e, next) => { setSoft(false); return next(e) }) // /clear empties the screen
 
   on('command.run', { command: 'blossom' }, async $ => {
     if (hasPicture) return { text: 'The branch here is the terminal\'s background picture. In a terminal tab: pinkskin bg off, or pinkskin bg weeping.' }

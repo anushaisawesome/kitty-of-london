@@ -38,7 +38,7 @@ Every new tab opens on one of ten scenes, night ones on the dark theme and morni
 There are two halves, and you can use either one.
 
 - **The mods** run inside Claude Code: the cat, the garden, the branch and your deadlines. They work in any terminal, with any theme, and come with two pink themes of their own.
-- **The terminal half** is for cmux or Ghostty on a Mac: the London scenes and the finer branch in the pictures here. In other terminals the branch is drawn in plain characters.
+- **The terminal half** is for a Mac with zsh. It plays the London scenes when you open a tab, in any terminal. In cmux or Ghostty the scenes and the branch are finer, like the pictures here. Everywhere else they're drawn in plain characters.
 
 ## Features
 
@@ -73,7 +73,7 @@ There are two halves, and you can use either one.
 ```
 
 ### Branch and garden
-- A weeping cherry branch in the corner, with blossom running down its strands
+- A weeping cherry branch in the corner, with light running down its strands. It softens once you start chatting
 - Flowers beside the cat that bud, open, shed and sway
 
 <p align="center">
@@ -103,7 +103,7 @@ In the terminal:
 | `pinkskin lunar` or `pastel` | Dark or light |
 | `pinkskin bg weeping` or `off` | The branch |
 | `pinkskin fade 0.6` | How strong the branch is |
-| `pinkskin splash on` or `off` | The scenes |
+| `pinkskin splash on` or `off` | The scenes. They skip small windows |
 
 ## Install
 
@@ -121,11 +121,11 @@ Then type `/theme` and pick the one that matches your terminal's background:
 - **Lunar Pink** for a dark terminal
 - **Pastel Pink** for a light one
 
-The background itself belongs to your terminal. For Mac's own Terminal, [download](terminal/mac-terminal) the profile with the same name and double-click it. In cmux or Ghostty, the terminal half below does it.
+The background itself belongs to your terminal. For Mac's own Terminal, [download](terminal/mac-terminal) the profile with the same name and double-click it. In cmux or Ghostty, the terminal half below sets it.
 
 For just one mod, use its name: `kitty-walk`, `blossom-garden`, `blossom-branch`, `deadline-band` or `pink-timeline`, like `kitty-walk@kitty-of-london`.
 
-**The terminal half.** You need cmux or Ghostty, zsh and [Node.js](https://nodejs.org).
+**The terminal half.** You need zsh and [Node.js](https://nodejs.org).
 
 ```sh
 git clone https://github.com/anushaisawesome/kitty-of-london.git
@@ -133,7 +133,7 @@ cd kitty-of-london
 ./install.sh
 ```
 
-Then press Cmd+Shift+, to load it. Whatever it replaces is copied to `~/.config/kitty-of-london-backup` first.
+Then open a new tab. In cmux or Ghostty, press Cmd+Shift+, first to load the colours and the branch. Whatever it replaces is copied to `~/.config/kitty-of-london-backup` first.
 
 ## Project layout
 
